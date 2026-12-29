@@ -5,7 +5,7 @@ Each phase starts only when its prompt is given, and is done only when its crite
 | Phase | Scope | Acceptance criteria |
 |---|---|---|
 | 1 Foundation | Frontend shell, FastAPI health and config, type generation, design tokens, themes, tests | Both processes start; health shown in UI; bind, CORS, Host checks tested; build, lint, tests pass |
-| 2 Data and privacy (14, 11) | Repositories, safe upload, batch queue, export and delete | Atomic-write, corrupt-record, bad-file and path-confinement tests pass; EXIF gone; delete leaves no orphan files |
+| 2 Datasets and ingestion | Fashionpedia registration, validation, preview, single-image import | Reproducible manifest; missing and corrupt files reported; fixture tests pass |
 | 3 Wardrobe and colour (5, 1) | Wardrobe CRUD, crop selection, palette editing | Data survives restart; palette tested on synthetic images; limitations visible |
 | 4 First model (4, 10) | Dataset card, validation, baseline and fine-tune, inference | Reproducible from config and seed; real metrics per class in manifest; leakage test passes; app works without checkpoint |
 | 5 Outfits (6, 2, 3) | Builder, rule engine | Every assessment lists its rules; rules unit-tested; context is user-selected |
@@ -20,11 +20,4 @@ Extensions after the MVP: garment detection/segmentation, Polyvore compatibility
 - Hardware: RTX 3050 Laptop (6 GB VRAM), 12 GB RAM. Phase 4 starts with small batches and mixed precision.
 
 ## Status
-Phase 1 done. Component audit findings are in ARCHITECTURE.md; licences in ../THIRD_PARTY_NOTICES.md.
-
-## Phase 2 prompt
-```text
-Execute Phase 2 (Data and privacy) for DressTune: file repositories, safe image upload with EXIF removal,
-batch queue with real progress (including multi-file selection), export, per-item delete and delete all.
-Meet the Phase 2 acceptance criteria, report, and wait for Phase 3.
-```
+Phases 1 and 2 done. Still open from the earlier plan: export, delete-all and multi-image batch (schedule with Phase 3 or later).

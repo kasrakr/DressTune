@@ -28,3 +28,21 @@ Canonical URL, version and date obtained, location, file inventory and checksums
 
 ## Bias and limits
 Online fashion data over-represents some cultures, styles, photo conditions and body presentations. Popularity or curation is not proof that an outfit is good.
+
+## Card: Fashionpedia (selected)
+- **Source:** https://fashionpedia.github.io/home/ ; files are linked from https://github.com/cvdfoundation/fashionpedia. Direct download.
+- **Obtained:** not yet. The app records folder, version (from the annotation `info`), checksums, fingerprint and validation time in `<data>/datasets/fashionpedia.json`.
+- **Licence:** annotations and ontology CC BY 4.0; images are not owned by the project and follow each source platform's terms; API software is licensed separately.
+- **Citation:** Jia et al., "Fashionpedia: Ontology, Segmentation, and an Attribute Localization Dataset", ECCV 2020.
+- **Splits:** official train and val. The test split has no public annotations and is not read.
+- **Limits:** quick scans compare file names and sizes only; deep scans find exact duplicates, not near-duplicates.
+
+### Folder layout (outside this repository)
+```
+Fashionpedia/
+  instances_attributes_train2020.json   (or in annotations/)
+  instances_attributes_val2020.json
+  train/   (from train2020.zip)
+  test/    (from val_test2020.zip; holds the validation images)
+```
+Adapter status: tested on synthetic files in this layout, not yet on the official download. No other dataset has an adapter.

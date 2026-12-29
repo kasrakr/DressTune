@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .routes import build_router
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="DRESSTUNE_")
@@ -53,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> Health:
         return Health(status="ok", version=app.version, data_dir=str(settings.data_dir.expanduser().resolve()), model_available=False)
 
+    app.include_router(build_router(settings.data_dir.expanduser().resolve()))
     return app
 
 

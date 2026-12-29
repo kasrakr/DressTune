@@ -1,6 +1,6 @@
 # DressTune
 
-Local-first fashion analysis and outfit recommendation. Status: Phase 1 (foundation).
+Local-first fashion analysis and outfit recommendation. Status: Phase 2 (datasets and image import).
 
 Requires Python 3.11+ and Node 22+.
 

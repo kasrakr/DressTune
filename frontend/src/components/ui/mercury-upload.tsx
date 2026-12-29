@@ -356,7 +356,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
               <span className="grid h-9 w-8 shrink-0 place-items-center rounded-[7px] bg-white/[.07] text-[9.5px] font-bold tracking-wide text-white/60">{file.name.split(".").pop()?.slice(0, 4).toUpperCase()}</span>
               <span className="min-w-0">
                 <span className="block max-w-[220px] truncate text-[14px] font-medium text-[#f2f2f5]">{file.name}</span>
-                <span className="block text-[12px] tabular-nums text-white/55">{done ? `${file.size} · Read on this device` : phase === "pulling" ? "Finishing" : `${file.size} · ${pct}%`}</span>
+                <span className="block text-[12px] tabular-nums text-white/55">{done ? `${file.size} · Saved on this computer` : phase === "pulling" ? "Finishing" : `${file.size} · ${pct}%`}</span>
               </span>
             </motion.div>
           ) : (
@@ -383,7 +383,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
         {done ? (
           <button type="button" onClick={() => { touched.current = true; reset(); }} className="rounded-full px-3 py-1 text-[12.5px] text-white/55 outline-none hover:text-white/85 focus-visible:ring-2 focus-visible:ring-white/40">Choose another</button>
         ) : (
-          <p className="m-0 text-[12.5px] text-white/55">{phase === "idle" ? "Nothing selected yet" : phase === "pulling" ? "Pulling together" : "Reading the file"}</p>
+          <p className="m-0 text-[12.5px] text-white/55">{phase === "idle" ? "Nothing selected yet" : phase === "pulling" ? "Pulling together" : "Sending to the local app"}</p>
         )}
       </div>
       <canvas ref={cvs} aria-hidden className="pointer-events-none absolute z-[1]" style={{ display: gl ? "block" : "none" }} />
