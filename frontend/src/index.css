@@ -1,0 +1,20 @@
+@import "tailwindcss";
+/* chalk paper, navy ink, tailor's-thread blue */
+:root { --bg:#f3f4f6; --surface:#fff; --ink:#151a2d; --muted:#545b72; --line:#cfd3dd; --accent:#2b46c8; color-scheme:light; }
+:root[data-theme="dark"] { --bg:#121625; --surface:#1a2033; --ink:#eceef5; --muted:#a6adc4; --line:#323a55; --accent:#94a7ff; color-scheme:dark; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif; line-height:1.55; }
+h1,h2 { font-family:"Bodoni 72",Didot,"Bodoni MT",Georgia,serif; line-height:1.1; margin:0; }
+h1 { font-size:2.4rem; } h2 { font-size:1.4rem; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.shell { max-width:72rem; margin:auto; padding:0 1rem 3rem; }
+.nav { display:flex; flex-wrap:wrap; gap:1.25rem; align-items:center; border-bottom:1px solid var(--line); padding:.75rem 0; margin-bottom:2rem; }
+.nav a { color:var(--muted); text-decoration:none; } .nav a.active { color:var(--ink); text-decoration:underline; text-underline-offset:6px; }
+.split { display:grid; gap:2rem; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); align-items:start; }
+.panel { border-top:2px solid var(--ink); padding-top:1rem; }
+.muted { color:var(--muted); }
+dl { display:grid; grid-template-columns:auto 1fr; gap:.4rem 1.5rem; } dd { margin:0; overflow-wrap:anywhere; }
+.metal { position:relative; display:inline-grid; min-width:10rem; min-height:46px; padding:2px; border:0; border-radius:99px; cursor:pointer; overflow:hidden; background:linear-gradient(120deg,#666,#eee,#777); }
+.metal-shader { position:absolute; inset:0; } .metal-shader canvas { position:absolute; inset:0; width:100%!important; height:100%!important; }
+.metal-face { position:relative; display:grid; place-items:center; border-radius:99px; padding:0 1.25rem; background:#10131f; color:#fff; }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+.pwh-root button[aria-label="Search"], .pwh-root button[aria-label^="Bag"] { display:none!important; } /* storefront controls with no feature behind them */

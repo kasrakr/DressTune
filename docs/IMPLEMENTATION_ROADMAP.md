@@ -15,16 +15,16 @@ Each phase starts only when its prompt is given, and is done only when its crite
 
 Extensions after the MVP: garment detection/segmentation, Polyvore compatibility, FashionIQ retrieval, external evaluations.
 
-## Open questions
-- GPU model, VRAM and free disk space (affects Phase 4 size).
-- UI language: English, Persian or both (affects layout direction from Phase 1).
+## Decisions
+- UI language: English only for now.
+- Hardware: RTX 3050 Laptop (6 GB VRAM), 12 GB RAM. Phase 4 starts with small batches and mixed precision.
 
-## Phase 1 prompt
+## Status
+Phase 1 done. Component audit findings are in ARCHITECTURE.md; licences in ../THIRD_PARTY_NOTICES.md.
+
+## Phase 2 prompt
 ```text
-Execute Phase 1 (Foundation) for DressTune. Read docs/ first. Build the frontend shell
-(React, TypeScript, Vite, Tailwind, shadcn conventions, light/dark, reduced motion) and the
-FastAPI backend (127.0.0.1, exact-origin CORS, Host/Origin checks, config, error envelope,
-health endpoint), generate TypeScript types from OpenAPI, and add tests. No features, ML or
-third-party showcase components yet. UI language: <fill in>.
-Meet the Phase 1 acceptance criteria, report, and wait for Phase 2.
+Execute Phase 2 (Data and privacy) for DressTune: file repositories, safe image upload with EXIF removal,
+batch queue with real progress (including multi-file selection), export, per-item delete and delete all.
+Meet the Phase 2 acceptance criteria, report, and wait for Phase 3.
 ```

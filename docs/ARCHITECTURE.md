@@ -55,7 +55,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
 ```
 
 ## Supplied UI snippets: review
-Sources are not stored in the repository; their reuse terms are **unverified**. Provide each file again in the phase that integrates it.
+Integrated in Phase 1; 21st.dev lists them as MIT. The table records the pre-integration review.
 
 | Component | Findings | Required changes |
 |---|---|---|
