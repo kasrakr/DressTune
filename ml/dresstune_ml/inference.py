@@ -7,6 +7,26 @@ from .data import to_tensor
 from .model import GarmentNet, pick_device
 
 
+# Fashionpedia gives these categories no attributes, so the attribute head was never trained on them.
+NO_ATTRIBUTES = {"glasses", "hat", "headband, head covering, hair accessory", "tie", "glove", "watch", "belt",
+                 "leg warmer", "tights, stockings", "sock", "shoe", "bag, wallet", "scarf", "umbrella"}
+
+
+def usable(category: str, found: list[dict]) -> list[dict]:
+    """No attributes for unannotated categories, and only the strongest of contradicting ones."""
+    if category in NO_ATTRIBUTES:
+        return []
+    kept, groups = [], set()
+    for item in sorted(found, key=lambda x: -x["confidence"]):
+        name = item["name"]
+        group = "fit" if name.endswith("(fit)") else "surface" if name in ("plain (pattern)", "printed") else None
+        if group not in groups:
+            kept.append(item)
+        if group:
+            groups.add(group)
+    return kept[:10]
+
+
 class Predictor:
     def __init__(self, checkpoint: Path, device: str = "auto"):
         self.device = pick_device(device)
@@ -25,7 +45,7 @@ class Predictor:
         found = [{"name": n, "confidence": float(p)} for n, p, t in
                  zip(self.labels["attributes"], attrs[0].sigmoid().tolist(), self.thresholds) if p >= t]
         return {"categories": [{"name": self.labels["categories"][i], "confidence": p} for p, i in zip(top.values.tolist(), top.indices.tolist())],
-                "attributes": sorted(found, key=lambda x: -x["confidence"])[:10]}
+                "attributes": usable(self.labels["categories"][int(top.indices[0])], found)}
 
     def grad_cam(self, image: Image.Image):
         """Coarse map of the areas that raised the top category score. Not proof of the model's reasoning."""
