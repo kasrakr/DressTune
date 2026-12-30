@@ -5,10 +5,11 @@ import PendulumWipeHero from "@/components/ui/pendulum-wipe-hero";
 import StrobeDivaFooter from "@/components/ui/strobe-diva-footer";
 import { Datasets } from "@/features/Datasets";
 import { Photos } from "@/features/Photos";
+import { Outfit } from "@/features/Outfit";
 import { System } from "@/features/System";
 import { Workspace } from "@/features/Workspace";
 
-const LINKS = [{ label: "Photos", href: "/photos" }, { label: "Datasets", href: "/datasets" }, { label: "Workspace", href: "/workspace" }, { label: "System", href: "/system" }];
+const LINKS = [{ label: "Outfit", href: "/outfit" }, { label: "Photos", href: "/photos" }, { label: "Datasets", href: "/datasets" }, { label: "Workspace", href: "/workspace" }, { label: "System", href: "/system" }];
 
 function stored(): "light" | "dark" {
   try {
@@ -52,6 +53,7 @@ export function App() {
             <Route path="/workspace" element={<Workspace />} />
             <Route path="/datasets" element={<Datasets />} />
             <Route path="/photos" element={<Photos />} />
+            <Route path="/outfit" element={<Outfit />} />
             <Route path="/system" element={<System />} />
             <Route path="*" element={<p>Page not found. <Link to="/">Go to the start page</Link></p>} />
           </Routes>

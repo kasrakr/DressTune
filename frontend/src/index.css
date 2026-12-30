@@ -23,3 +23,4 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:.4rem 1.5rem; } dd { marg
 .metal:disabled { opacity:.5; cursor:default; }
 .thumb { padding:2px; border:2px solid transparent; background:none; cursor:pointer; } .thumb[aria-current="true"] { border-color:var(--accent); }
 .thumb img { display:block; width:64px; height:64px; object-fit:cover; }
+.chip { margin:2px; padding:2px 8px; border:1px solid var(--line); border-radius:99px; background:var(--surface); color:inherit; cursor:pointer; }

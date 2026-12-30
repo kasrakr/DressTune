@@ -243,10 +243,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Results */
+        get: operations["results_api_v1_results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/images/{image_id}/garments/{garment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_v1_images__image_id__garments__garment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/images/{image_id}/garments/{garment_id}/colors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Colors */
+        get: operations["colors_api_v1_images__image_id__garments__garment_id__colors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/style/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preferences */
+        get: operations["preferences_api_v1_style_preferences_get"];
+        /** Save */
+        put: operations["save_api_v1_style_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/style/assess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assess */
+        post: operations["assess_api_v1_style_assess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Advice */
+        Advice: {
+            /** Text */
+            text: string;
+            /** Because */
+            because: string;
+        };
         /** Analysis */
         Analysis: {
             /** Categories */
@@ -259,6 +352,12 @@ export interface components {
             smoke: boolean;
             /** Device */
             device: string;
+        };
+        /** AssessRequest */
+        AssessRequest: {
+            /** Items */
+            items: components["schemas"]["Item"][];
+            context: components["schemas"]["Context"];
         };
         /** BatchRequest */
         BatchRequest: {
@@ -298,6 +397,33 @@ export interface components {
              * @default 1
              */
             height: number;
+        };
+        /** Check */
+        Check: {
+            /** Key */
+            key: string;
+            /** Ok */
+            ok: boolean;
+            /** Criterion */
+            criterion: string;
+            /** Evidence */
+            evidence: string;
+        };
+        /** Context */
+        Context: {
+            /**
+             * Occasion
+             * @default casual day
+             */
+            occasion: string;
+            /**
+             * Season
+             * @default spring
+             * @enum {string}
+             */
+            season: "spring" | "summer" | "autumn" | "winter";
+            /** Temperature */
+            temperature?: number | null;
         };
         /** Garment */
         Garment: {
@@ -369,6 +495,27 @@ export interface components {
             /** Detector Run */
             detector_run: string | null;
         };
+        /** Item */
+        Item: {
+            /**
+             * Image Id
+             * Format: uuid
+             */
+            image_id: string;
+            /** Category */
+            category: string;
+            /** Attributes */
+            attributes?: string[];
+            /** Colors */
+            colors?: string[];
+            /** Height */
+            height?: number | null;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+        };
         /** Job */
         Job: {
             /** Id */
@@ -437,6 +584,42 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** Preferences */
+        Preferences: {
+            /**
+             * Fit
+             * @default no preference
+             * @enum {string}
+             */
+            fit: "no preference" | "loose" | "regular" | "tight";
+            /**
+             * Warmth
+             * @default neutral
+             * @enum {string}
+             */
+            warmth: "cold" | "neutral" | "warm";
+            /** Colors */
+            colors?: string[];
+            /**
+             * Avoid
+             * @default {}
+             */
+            avoid: {
+                [key: string]: string[];
+            };
+            /**
+             * Ignored
+             * @default []
+             */
+            ignored: string[];
+            /**
+             * @default {
+             *       "occasion": "casual day",
+             *       "season": "spring"
+             *     }
+             */
+            context: components["schemas"]["Context"];
+        };
         /** Profile */
         Profile: {
             /** Id */
@@ -451,6 +634,23 @@ export interface components {
             source: string;
             /** Licence */
             licence: string;
+        };
+        /** Report */
+        Report: {
+            /** Method */
+            method: string;
+            /** Facts */
+            facts: string[];
+            /** Silhouette */
+            silhouette: string[];
+            /** Passed */
+            passed: number;
+            /** Total */
+            total: number;
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** Advice */
+            advice: components["schemas"]["Advice"][];
         };
         /** ScanRequest */
         ScanRequest: {
@@ -475,6 +675,13 @@ export interface components {
             width: number;
             /** Height */
             height: number;
+        };
+        /** Swatch */
+        Swatch: {
+            /** Hex */
+            hex: string;
+            /** Share */
+            share: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -914,6 +1121,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    results_api_v1_results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageResult"][];
+                };
+            };
+        };
+    };
+    remove_api_v1_images__image_id__garments__garment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+                garment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    colors_api_v1_images__image_id__garments__garment_id__colors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+                garment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Swatch"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preferences_api_v1_style_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+        };
+    };
+    save_api_v1_style_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assess_api_v1_style_assess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
                 };
             };
             /** @description Validation Error */

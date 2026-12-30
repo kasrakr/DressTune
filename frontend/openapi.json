@@ -518,10 +518,239 @@
           }
         }
       }
+    },
+    "/api/v1/results": {
+      "get": {
+        "summary": "Results",
+        "operationId": "results_api_v1_results_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImageResult"
+                  },
+                  "type": "array",
+                  "title": "Response Results Api V1 Results Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/images/{image_id}/garments/{garment_id}": {
+      "delete": {
+        "summary": "Remove",
+        "operationId": "remove_api_v1_images__image_id__garments__garment_id__delete",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          },
+          {
+            "name": "garment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Garment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/images/{image_id}/garments/{garment_id}/colors": {
+      "get": {
+        "summary": "Colors",
+        "operationId": "colors_api_v1_images__image_id__garments__garment_id__colors_get",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          },
+          {
+            "name": "garment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Garment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Swatch"
+                  },
+                  "title": "Response Colors Api V1 Images  Image Id  Garments  Garment Id  Colors Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/style/preferences": {
+      "get": {
+        "summary": "Preferences",
+        "operationId": "preferences_api_v1_style_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save",
+        "operationId": "save_api_v1_style_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/style/assess": {
+      "post": {
+        "summary": "Assess",
+        "operationId": "assess_api_v1_style_assess_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Advice": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "because": {
+            "type": "string",
+            "title": "Because"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "because"
+        ],
+        "title": "Advice"
+      },
       "Analysis": {
         "properties": {
           "categories": {
@@ -560,6 +789,28 @@
           "device"
         ],
         "title": "Analysis"
+      },
+      "AssessRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "context"
+        ],
+        "title": "AssessRequest"
       },
       "BatchRequest": {
         "properties": {
@@ -629,6 +880,70 @@
         "type": "object",
         "title": "Box",
         "description": "Fractions of the image width and height."
+      },
+      "Check": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "criterion": {
+            "type": "string",
+            "title": "Criterion"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "ok",
+          "criterion",
+          "evidence"
+        ],
+        "title": "Check"
+      },
+      "Context": {
+        "properties": {
+          "occasion": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Occasion",
+            "default": "casual day"
+          },
+          "season": {
+            "type": "string",
+            "enum": [
+              "spring",
+              "summer",
+              "autumn",
+              "winter"
+            ],
+            "title": "Season",
+            "default": "spring"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 55.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          }
+        },
+        "type": "object",
+        "title": "Context"
       },
       "Garment": {
         "properties": {
@@ -825,6 +1140,58 @@
         ],
         "title": "ImageResult"
       },
+      "Item": {
+        "properties": {
+          "image_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Id"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Category"
+          },
+          "attributes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Attributes"
+          },
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Colors"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "image_id",
+          "category"
+        ],
+        "title": "Item"
+      },
       "Job": {
         "properties": {
           "id": {
@@ -973,6 +1340,67 @@
         ],
         "title": "Manifest"
       },
+      "Preferences": {
+        "properties": {
+          "fit": {
+            "type": "string",
+            "enum": [
+              "no preference",
+              "loose",
+              "regular",
+              "tight"
+            ],
+            "title": "Fit",
+            "default": "no preference"
+          },
+          "warmth": {
+            "type": "string",
+            "enum": [
+              "cold",
+              "neutral",
+              "warm"
+            ],
+            "title": "Warmth",
+            "default": "neutral"
+          },
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Colors"
+          },
+          "avoid": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Avoid",
+            "default": {}
+          },
+          "ignored": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ignored",
+            "default": []
+          },
+          "context": {
+            "$ref": "#/components/schemas/Context",
+            "default": {
+              "occasion": "casual day",
+              "season": "spring"
+            }
+          }
+        },
+        "type": "object",
+        "title": "Preferences"
+      },
       "Profile": {
         "properties": {
           "id": {
@@ -1010,6 +1438,61 @@
           "licence"
         ],
         "title": "Profile"
+      },
+      "Report": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "silhouette": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Silhouette"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "advice": {
+            "items": {
+              "$ref": "#/components/schemas/Advice"
+            },
+            "type": "array",
+            "title": "Advice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "facts",
+          "silhouette",
+          "passed",
+          "total",
+          "checks",
+          "advice"
+        ],
+        "title": "Report"
       },
       "ScanRequest": {
         "properties": {
@@ -1056,6 +1539,24 @@
           "height"
         ],
         "title": "StoredImage"
+      },
+      "Swatch": {
+        "properties": {
+          "hex": {
+            "type": "string",
+            "title": "Hex"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hex",
+          "share"
+        ],
+        "title": "Swatch"
       },
       "ValidationError": {
         "properties": {

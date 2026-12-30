@@ -19,7 +19,7 @@ def usable(category: str, found: list[dict]) -> list[dict]:
     kept, groups = [], set()
     for item in sorted(found, key=lambda x: -x["confidence"]):
         name = item["name"]
-        group = "fit" if name.endswith("(fit)") else "surface" if name in ("plain (pattern)", "printed") else None
+        group = "waist" if name.endswith(" waist") else "fit" if name.endswith("(fit)") else "surface" if name in ("plain (pattern)", "printed") else None
         if group not in groups:
             kept.append(item)
         if group:

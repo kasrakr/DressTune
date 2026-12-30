@@ -1,6 +1,6 @@
 # DressTune
 
-Local-first fashion analysis and outfit recommendation. Status: Phase 4 (detection and masks, multi-photo analysis; see ml/README.md).
+Local-first fashion analysis and outfit recommendation. Status: Phase 5 (rule-based outfit analysis; training in ml/README.md).
 
 Requires Python 3.11+ and Node 22+.
 

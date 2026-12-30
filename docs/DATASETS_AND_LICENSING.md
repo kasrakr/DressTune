@@ -46,3 +46,7 @@ Fashionpedia/
   test/    (from val_test2020.zip; holds the validation images)
 ```
 Adapter status: tested on synthetic files in this layout, not yet on the official download. No other dataset has an adapter.
+
+## Phase 5 decision
+Polyvore Outfits, FashionVC and PFE were not downloaded or used: image availability and data terms are still unverified.
+Outfit compatibility is therefore rule-based. No listed dataset provides personal colour-season labels, and none are produced.
