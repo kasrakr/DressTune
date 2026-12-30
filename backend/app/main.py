@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .analysis import build_analysis_router, find_checkpoint
+from .garments import build_garment_router
 from .routes import build_router
 
 
@@ -58,6 +59,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(build_router(settings.data_dir.expanduser().resolve()))
     app.include_router(build_analysis_router(settings.data_dir.expanduser().resolve()))
+    app.include_router(build_garment_router(settings.data_dir.expanduser().resolve()))
     return app
 
 

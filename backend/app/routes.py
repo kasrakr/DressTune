@@ -1,4 +1,4 @@
-import io, json, threading, uuid
+import io, json, shutil, threading, uuid
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, UploadFile
@@ -117,5 +117,7 @@ def build_router(data_dir: Path) -> APIRouter:
     @router.delete("/images/{image_id}", status_code=204)
     def delete_image(image_id: uuid.UUID):
         (data_dir / "images" / f"{image_id.hex}.jpg").unlink(missing_ok=True)
+        (data_dir / "analyses" / f"{image_id.hex}.json").unlink(missing_ok=True)
+        shutil.rmtree(data_dir / "overlays" / image_id.hex, ignore_errors=True)
 
     return router

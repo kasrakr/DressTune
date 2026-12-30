@@ -21,3 +21,5 @@ dl { display:grid; grid-template-columns:auto 1fr; gap:.4rem 1.5rem; } dd { marg
 .field { display:block; width:100%; margin-top:.3rem; padding:.6rem; border:1px solid var(--line); background:var(--surface); color:inherit; }
 .link { background:none; border:0; padding:0; color:var(--accent); text-decoration:underline; cursor:pointer; } .link:disabled { color:var(--muted); cursor:default; }
 .metal:disabled { opacity:.5; cursor:default; }
+.thumb { padding:2px; border:2px solid transparent; background:none; cursor:pointer; } .thumb[aria-current="true"] { border-color:var(--accent); }
+.thumb img { display:block; width:64px; height:64px; object-fit:cover; }

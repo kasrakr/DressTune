@@ -1,0 +1,105 @@
+import { useEffect, useState } from "react";
+import { api, BASE, type Job } from "@/api/client";
+import type { components } from "@/api/schema";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
+
+type Result = components["schemas"]["ImageResult"];
+type Photo = { id: string; name: string };
+
+export function Photos() {
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [current, setCurrent] = useState<string>();
+  const [job, setJob] = useState<Job>();
+  const [result, setResult] = useState<Result>();
+  const [show, setShow] = useState({ boxes: true, masks: true, cam: false });
+  const [picked, setPicked] = useState<string>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const running = busy || job?.state === "running";
+
+  async function add(files: FileList) {
+    setBusy(true); setError("");
+    for (const file of Array.from(files)) {
+      const body = new FormData();
+      body.append("file", file);
+      try {
+        const res = await fetch(`${BASE}/api/v1/images`, { method: "POST", body });
+        if (!res.ok) throw new Error((await res.json()).message);
+        const { id } = await res.json();
+        setPhotos((p) => [...p, { id, name: file.name }]);
+        setCurrent((c) => c ?? id);
+      } catch (e) { setError(`${file.name}: ${(e as Error).message}`); }
+    }
+    setBusy(false);
+  }
+
+  function analyze() {
+    setError(""); setResult(undefined);
+    api<Job>("/batches", { method: "POST", body: JSON.stringify({ image_ids: photos.slice(-20).map((p) => p.id) }) }).then(setJob, (e: Error) => setError(e.message));
+  }
+
+  useEffect(() => {
+    if (job?.state !== "running") return;
+    const t = setTimeout(() => api<Job>(`/batches/${job.id}`).then(setJob, (e: Error) => { setError(e.message); setJob(undefined); }), 800);
+    return () => clearTimeout(t);
+  }, [job]);
+
+  useEffect(() => {
+    let stale = false;
+    setResult(undefined); setPicked(undefined);
+    if (current && job?.state === "done") api<Result>(`/images/${current}/result`).then((r) => !stale && setResult(r), (e: Error) => !stale && setError(e.message));
+    return () => { stale = true; };
+  }, [current, job?.state, job?.id]);
+
+  const layer = (garment: string, kind: string) => `${BASE}/api/v1/images/${current}/overlays/${garment}/${kind}?v=${job?.id}`;
+  const visible = result?.garments.filter((g) => !picked || g.id === picked) ?? [];
+
+  return (
+    <div style={{ display: "grid", gap: "1.5rem" }}>
+      <section>
+        <h1>Photos</h1>
+        <p className="muted">Each photo is analysed on its own. Nothing is combined across photos.</p>
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" disabled={running}
+          onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
+        <p><LiquidMetalButton onClick={analyze} disabled={running || !photos.length}>Analyse {Math.min(photos.length, 20)} photo(s)</LiquidMetalButton></p>
+        {job && <p role="status">{job.message} <progress value={job.progress} max={1} /></p>}
+        {error && <p role="alert">{error}</p>}
+        <nav aria-label="Photos" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {photos.map((p) => <button key={p.id} className="thumb" aria-current={p.id === current} aria-label={p.name} onClick={() => setCurrent(p.id)}>
+            <img src={`${BASE}/api/v1/images/${p.id}/file`} alt="" />
+          </button>)}
+        </nav>
+      </section>
+      {current && <div className="split">
+        <div>
+          <p>{(["boxes", "masks", "cam"] as const).map((k) => <label key={k} style={{ marginRight: 16 }}>
+            <input type="checkbox" checked={show[k]} onChange={() => setShow({ ...show, [k]: !show[k] })} /> {k === "cam" ? "Grad-CAM" : k}</label>)}</p>
+          {result ? <svg viewBox={`0 0 ${result.width} ${result.height}`} style={{ width: "100%", maxHeight: "75vh" }} role="img" aria-label="Photo with overlays">
+            <image href={`${BASE}/api/v1/images/${current}/file`} width={result.width} height={result.height} />
+            {visible.map((g) => <g key={g.id}>
+              {show.masks && g.has_mask && <image href={layer(g.id, "mask")} width={result.width} height={result.height} />}
+              {show.cam && <image href={layer(g.id, "cam")} width={result.width} height={result.height} />}
+              {show.boxes && g.box && <g>
+                <rect x={g.box[0] * result.width} y={g.box[1] * result.height} width={g.box[2] * result.width} height={g.box[3] * result.height} fill="none" stroke="var(--accent)" strokeWidth={result.width / 250} />
+                <text x={g.box[0] * result.width + 4} y={g.box[1] * result.height + result.width / 30} fontSize={result.width / 32} fill="#fff" stroke="#000" strokeWidth={result.width / 300} paintOrder="stroke">{result.garments.indexOf(g) + 1}</text>
+              </g>}
+            </g>)}
+          </svg> : <img src={`${BASE}/api/v1/images/${current}/file`} alt="Selected photo" style={{ maxWidth: "100%", maxHeight: "75vh" }} />}
+          {show.cam && <p className="muted">Grad-CAM marks areas that raised the category score. It is coarse and does not prove why the model decided.</p>}
+        </div>
+        {result && <section className="panel">
+          <h2>Model predictions</h2>
+          {[result.classifier_run, result.detector_run].some((r) => r?.endsWith("-smoke")) && <p role="alert">A smoke-test model was used. These results are meaningless.</p>}
+          {result.notes.map((n) => <p key={n} role="note">{n}</p>)}
+          <ol>{result.garments.map((g) => <li key={g.id}>
+            <button className="link" aria-pressed={picked === g.id} onClick={() => setPicked(picked === g.id ? undefined : g.id)}>{g.category}</button>{" "}
+            <span className="muted">{Math.round(g.confidence * 100)}%</span>
+            {g.attributes.length > 0 && <div>{g.attributes.map((a) => a.name).join(", ")}</div>}
+            {g.notes.map((n) => <div key={n} className="muted">{n}</div>)}
+          </li>)}</ol>
+          <p className="muted">Classifier {result.classifier_run}; detector {result.detector_run ?? "none"}.</p>
+        </section>}
+      </div>}
+    </div>
+  );
+}

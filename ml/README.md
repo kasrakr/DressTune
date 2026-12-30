@@ -33,3 +33,18 @@ On Windows, add `--workers 0` if data loading fails or memory runs short.
 `--warmup-epochs`, `--patience`, `--no-cache-crops`.
 Crops are cached in `~/.dresstune/cache/crops` (safe to delete; several GB may be needed for a full run).
 Each image size has its own cache. Compare runs by `best_dev_score`, not by the official-val results.
+
+## Detector (instance segmentation)
+```bash
+python -m dresstune_ml.detect --root <Fashionpedia> --smoke --device cuda
+python -m dresstune_ml.detect --root <Fashionpedia> --limit 8000 --run maskrcnn-8k --device cuda
+python -m dresstune_ml.detect --root <Fashionpedia> --resume <run>/last.pt --limit 8000 --device cuda
+```
+Mask R-CNN (ResNet-50 FPN), COCO-pretrained, fine-tuned on the 27 main categories. Defaults: 640 px, batch 2.
+`metrics.json` holds box and mask AP on official val. There is no model selection: the last epoch is kept.
+`last.pt` is saved every 1000 steps; resuming repeats the unfinished epoch.
+The app loads the newest non-smoke run in `~/.dresstune/models/detector/`.
+
+**Task choice.** Fashionpedia has per-garment masks (polygons or RLE), so instance segmentation is valid.
+Garment parts are excluded. DeepFashion2 is not used: its files and terms have not been reviewed.
+**Limits.** Occlusion, poor light, unusual poses, small items, blur, cropping and low resolution all reduce quality.
