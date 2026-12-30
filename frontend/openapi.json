@@ -1396,6 +1396,14 @@
               "occasion": "casual day",
               "season": "spring"
             }
+          },
+          "outfit": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "object",
+            "title": "Outfit",
+            "default": {}
           }
         },
         "type": "object",

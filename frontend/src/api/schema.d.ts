@@ -619,6 +619,13 @@ export interface components {
              *     }
              */
             context: components["schemas"]["Context"];
+            /**
+             * Outfit
+             * @default {}
+             */
+            outfit: {
+                [key: string]: components["schemas"]["Item"];
+            };
         };
         /** Profile */
         Profile: {

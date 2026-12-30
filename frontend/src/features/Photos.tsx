@@ -16,6 +16,18 @@ export function Photos() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const running = busy || job?.state === "running";
+  const [done, setDone] = useState<Set<string>>(new Set());
+  const fresh = photos.filter((p) => !done.has(p.id));
+  const targets = (fresh.length ? fresh.map((p) => p.id) : current ? [current] : []).slice(-20);
+
+  // photos analysed earlier are listed again, so there is no need to re-upload them
+  useEffect(() => {
+    api<Result[]>("/results").then((all) => {
+      setDone(new Set(all.map((r) => r.image_id)));
+      setPhotos((p) => [...p, ...all.filter((r) => !p.some((x) => x.id === r.image_id)).map((r) => ({ id: r.image_id, name: "Analysed photo" }))]);
+      setCurrent((c) => c ?? all[0]?.image_id);
+    }, (e: Error) => setError(e.message));
+  }, [job?.state]);
 
   async function add(files: FileList) {
     setBusy(true); setError("");
@@ -26,8 +38,8 @@ export function Photos() {
         const res = await fetch(`${BASE}/api/v1/images`, { method: "POST", body });
         if (!res.ok) throw new Error((await res.json()).message);
         const { id } = await res.json();
-        setPhotos((p) => [...p, { id, name: file.name }]);
-        setCurrent((c) => c ?? id);
+        setPhotos((p) => (p.some((x) => x.id === id) ? p : [...p, { id, name: file.name }]));
+        setCurrent(id);
       } catch (e) { setError(`${file.name}: ${(e as Error).message}`); }
     }
     setBusy(false);
@@ -35,7 +47,7 @@ export function Photos() {
 
   function analyze() {
     setError(""); setResult(undefined);
-    api<Job>("/batches", { method: "POST", body: JSON.stringify({ image_ids: photos.slice(-20).map((p) => p.id) }) }).then(setJob, (e: Error) => setError(e.message));
+    api<Job>("/batches", { method: "POST", body: JSON.stringify({ image_ids: targets }) }).then(setJob, (e: Error) => setError(e.message));
   }
 
   useEffect(() => {
@@ -47,7 +59,7 @@ export function Photos() {
   useEffect(() => {
     let stale = false;
     setResult(undefined); setPicked(undefined);
-    if (current && job?.state === "done") api<Result>(`/images/${current}/result`).then((r) => !stale && setResult(r), (e: Error) => !stale && setError(e.message));
+    if (current && job?.state !== "running") api<Result>(`/images/${current}/result`).then((r) => !stale && setResult(r), () => {}); // 404 = not analysed yet
     return () => { stale = true; };
   }, [current, job?.state, job?.id]);
 
@@ -61,7 +73,7 @@ export function Photos() {
         <p className="muted">Each photo is analysed on its own. Nothing is combined across photos.</p>
         <input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" disabled={running}
           onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
-        <p><LiquidMetalButton onClick={analyze} disabled={running || !photos.length}>Analyse {Math.min(photos.length, 20)} photo(s)</LiquidMetalButton></p>
+        <p><LiquidMetalButton onClick={analyze} disabled={running || !targets.length}>{fresh.length ? `Analyse ${targets.length} new photo(s)` : "Analyse this photo again"}</LiquidMetalButton></p>
         {job && <p role="status">{job.message} <progress value={job.progress} max={1} /></p>}
         {error && <p role="alert">{error}</p>}
         <nav aria-label="Photos" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

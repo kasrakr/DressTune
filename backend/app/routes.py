@@ -1,4 +1,4 @@
-import io, json, shutil, threading, uuid
+import hashlib, io, json, shutil, threading, uuid
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, UploadFile
@@ -106,11 +106,12 @@ def build_router(data_dir: Path) -> APIRouter:
             im = ImageOps.exif_transpose(im).convert("RGB")
         except Exception:
             raise HTTPException(415, "Use a readable JPEG, PNG or WebP image under 40 megapixels")
-        image_id = uuid.uuid4().hex
         folder = data_dir / "images"
         folder.mkdir(parents=True, exist_ok=True)
         clean = Image.new("RGB", im.size)  # drops EXIF, GPS and other metadata
         clean.paste(im)
+        # same pixels, same id: uploading a photo again does not create a second copy
+        image_id = uuid.UUID(bytes=hashlib.sha256(f"{clean.size}".encode() + clean.tobytes()).digest()[:16]).hex
         clean.save(folder / f"{image_id}.jpg", quality=92)
         return StoredImage(id=image_id, width=im.width, height=im.height)
 

@@ -12,7 +12,6 @@ const CATEGORIES = ["shirt, blouse", "top, t-shirt, sweatshirt", "sweater", "car
 
 export function Outfit() {
   const [results, setResults] = useState<Result[]>([]);
-  const [chosen, setChosen] = useState<Record<string, Chosen>>({});
   const [prefs, setPrefs] = useState<Prefs>();
   const [report, setReport] = useState<S["Report"]>();
   const [error, setError] = useState("");
@@ -20,11 +19,22 @@ export function Outfit() {
 
   useEffect(() => {
     api<Result[]>("/results").then(setResults, fail);
-    api<Prefs>("/style/preferences").then(setPrefs, fail);
+    Promise.all([api<Result[]>("/results"), api<Prefs>("/style/preferences")]).then(([found, p]) => {
+      const known = new Set(found.flatMap((r) => r.garments.map((g) => g.id)));
+      setPrefs({ ...p, outfit: Object.fromEntries(Object.entries(p.outfit ?? {}).filter(([id]) => known.has(id))) });
+    }, fail);
   }, []);
 
   if (!prefs) return <p role={error ? "alert" : "status"}>{error || "Loading…"}</p>;
   const context = prefs.context!;
+  const chosen = (prefs.outfit ?? {}) as Record<string, Chosen>;
+  // ticks and corrections are saved, so they survive leaving the page or restarting
+  const setChosen = (next: (c: Record<string, Chosen>) => Record<string, Chosen>) =>
+    setPrefs((p) => {
+      const saved = { ...p!, outfit: next((p!.outfit ?? {}) as Record<string, Chosen>) };
+      api("/style/preferences", { method: "PUT", body: JSON.stringify(saved) }).catch(fail);
+      return saved;
+    });
   const save = (next: Prefs) => { setPrefs(next); setReport(undefined); api("/style/preferences", { method: "PUT", body: JSON.stringify(next) }).catch(fail); };
   const change = (id: string, patch: Partial<Chosen>) => { setReport(undefined); setChosen((c) => ({ ...c, [id]: { ...c[id], ...patch } })); };
 
@@ -42,6 +52,12 @@ export function Outfit() {
       setResults((all) => all.map((x) => ({ ...x, garments: x.garments.filter((g) => g.id !== id) })));
     }, fail);
   }
+  function removePhoto(r: Result) {
+    api(`/images/${r.image_id}`, { method: "DELETE" }).then(() => {
+      setChosen((c) => Object.fromEntries(Object.entries(c).filter(([, i]) => i.image_id !== r.image_id)));
+      setReport(undefined); setResults((all) => all.filter((x) => x.image_id !== r.image_id));
+    }, fail);
+  }
   const assess = () => { setError(""); api<S["Report"]>("/style/assess", { method: "POST", body: JSON.stringify({ items: Object.values(chosen), context }) }).then(setReport, fail); };
   const avoid = prefs.avoid?.[context.occasion!];
 
@@ -52,6 +68,7 @@ export function Outfit() {
         <p className="muted">Tick the pieces that make up one outfit. Correct anything the model got wrong. Analyse photos on the Photos page first.</p>
         {results.map((r) => <div key={r.image_id} style={{ display: "flex", gap: 16, marginBottom: 12 }}>
           <img src={`${BASE}/api/v1/images/${r.image_id}/file`} alt="Analysed photo" style={{ width: 96, height: 96, objectFit: "cover" }} />
+          <button className="link" style={{ alignSelf: "start" }} onClick={() => removePhoto(r)}>Delete photo</button>
           <ul style={{ listStyle: "none", padding: 0, margin: 0, flex: 1 }}>{r.garments.map((g) => {
             const item = chosen[g.id];
             return <li key={g.id}>
@@ -84,6 +101,7 @@ export function Outfit() {
         </label>
         <p>Saved colours: {(prefs.colors ?? []).map((c) => <button key={c} className="chip" aria-label={`Remove colour ${c}`} style={{ borderLeft: `18px solid ${c}` }} onClick={() => save({ ...prefs, colors: prefs.colors!.filter((x) => x !== c) })}>{c} ×</button>)}</p>
         {!!prefs.ignored?.length && <button className="link" onClick={() => save({ ...prefs, ignored: [] })}>Restore {prefs.ignored.length} dismissed rule(s)</button>}
+        <p><button className="link" disabled={!Object.keys(chosen).length} onClick={() => { setReport(undefined); setChosen(() => ({})); }}>Clear ticks</button></p>
         <p><LiquidMetalButton onClick={assess} disabled={!Object.keys(chosen).length}>Assess outfit</LiquidMetalButton></p>
         {error && <p role="alert">{error}</p>}
       </section>

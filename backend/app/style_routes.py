@@ -23,15 +23,6 @@ class Context(BaseModel):
     temperature: float | None = Field(None, ge=-50, le=55)
 
 
-class Preferences(BaseModel):
-    fit: Literal["no preference", "loose", "regular", "tight"] = "no preference"
-    warmth: Literal["cold", "neutral", "warm"] = "neutral"
-    colors: list[str] = Field(default_factory=list, max_length=12)
-    avoid: dict[str, list[str]] = {}
-    ignored: list[str] = []
-    context: Context = Context()
-
-
 class Item(BaseModel):
     image_id: uuid.UUID
     category: str = Field(max_length=60)
@@ -39,6 +30,16 @@ class Item(BaseModel):
     colors: list[str] = Field(default_factory=list, max_length=4)
     height: float | None = None
     edited: bool = False
+
+
+class Preferences(BaseModel):
+    fit: Literal["no preference", "loose", "regular", "tight"] = "no preference"
+    warmth: Literal["cold", "neutral", "warm"] = "neutral"
+    colors: list[str] = Field(default_factory=list, max_length=12)
+    avoid: dict[str, list[str]] = {}
+    ignored: list[str] = []
+    context: Context = Context()
+    outfit: dict[str, Item] = {}  # ticked garments, by garment id
 
 
 class AssessRequest(BaseModel):
@@ -83,7 +84,8 @@ def build_style_router(data_dir: Path) -> APIRouter:
 
     @router.get("/results", response_model=list[ImageResult])
     def results():
-        return [json.loads(p.read_text("utf-8")) for p in sorted((data_dir / "analyses").glob("*.json"))]
+        newest = sorted((data_dir / "analyses").glob("*.json"), key=lambda p: -p.stat().st_mtime)
+        return [json.loads(p.read_text("utf-8")) for p in newest]
 
     @router.delete("/images/{image_id}/garments/{garment_id}", status_code=204)
     def remove(image_id: uuid.UUID, garment_id: uuid.UUID):
@@ -108,7 +110,7 @@ def build_style_router(data_dir: Path) -> APIRouter:
 
     @router.put("/style/preferences", response_model=Preferences)
     def save(prefs: Preferences):
-        write_json(prefs_path, prefs.model_dump())
+        write_json(prefs_path, prefs.model_dump(mode="json"))
         return prefs
 
     @router.post("/style/assess", response_model=Report)
@@ -119,8 +121,8 @@ def build_style_router(data_dir: Path) -> APIRouter:
             raise HTTPException(422, "Colours must look like #a1b2c3")
         prefs = load()
         prefs.context = req.context
-        write_json(prefs_path, prefs.model_dump())
+        write_json(prefs_path, prefs.model_dump(mode="json"))
         items = [i.model_dump(mode="json") | {"role": style.role(i.category)} for i in req.items]
-        return style.assess(items, req.context.model_dump(), prefs.model_dump())
+        return style.assess(items, req.context.model_dump(), prefs.model_dump(mode="json"))
 
     return router

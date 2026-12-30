@@ -71,6 +71,8 @@ def test_api_scan_preview_and_upload(tmp_path):
     buf = io.BytesIO()
     Image.new("RGB", (8, 8)).save(buf, "JPEG", exif=exif)
     stored = client.post("/api/v1/images", files={"file": ("a.jpg", buf.getvalue(), "image/jpeg")}).json()
+    again = client.post("/api/v1/images", files={"file": ("b.jpg", buf.getvalue(), "image/jpeg")}).json()
+    assert again["id"] == stored["id"] and len(list((tmp_path / "data" / "images").iterdir())) == 1
     path = tmp_path / "data" / "images" / f"{stored['id']}.jpg"
     assert b"SecretCamera" not in path.read_bytes()
     assert client.post("/api/v1/images", files={"file": ("a.jpg", b"nope", "image/jpeg")}).status_code == 415

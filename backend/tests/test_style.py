@@ -31,3 +31,10 @@ def test_assessment_context_and_dismissal_persist(tmp_path):
     client.put("/api/v1/style/preferences", json=prefs | {"ignored": ["occasion"]})
     assert all(c["key"] != "occasion" for c in client.post("/api/v1/style/assess", json=body).json()["checks"])
     assert client.post("/api/v1/style/assess", json={"items": [], "context": {}}).status_code == 422
+
+
+def test_ticked_garments_are_saved(tmp_path):
+    client = TestClient(create_app(Settings(data_dir=tmp_path)), base_url="http://127.0.0.1")
+    outfit = {"abc": {"image_id": str(uuid.uuid4()), "category": "dress", "colors": ["#112233"]}}
+    assert client.put("/api/v1/style/preferences", json={"outfit": outfit}).status_code == 200
+    assert client.get("/api/v1/style/preferences").json()["outfit"]["abc"]["category"] == "dress"
