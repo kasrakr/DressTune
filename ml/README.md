@@ -27,3 +27,9 @@ On Windows, add `--workers 0` if data loading fails or memory runs short.
 - **Outputs** in `~/.dresstune/models/fashionpedia/<run>/`: `best.pt`, `last.pt`, `config.json`, `metrics.json`
   (per-class results, confusion matrix, majority-class baseline). The app loads the newest non-smoke run.
 - `--pretrained` downloads torchvision's ImageNet weights once.
+
+## Tuning options
+`--arch mobilenet|efficientnet|convnext`, `--image-size 320`, `--attr-loss asl`, `--attr-weight`,
+`--warmup-epochs`, `--patience`, `--no-cache-crops`.
+Crops are cached in `~/.dresstune/cache/crops` (safe to delete; several GB may be needed for a full run).
+Each image size has its own cache. Compare runs by `best_dev_score`, not by the official-val results.

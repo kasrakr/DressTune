@@ -3,11 +3,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
+import torch
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from dresstune_ml import data, metrics, train  # noqa: E402
 from dresstune_ml.inference import Predictor  # noqa: E402
+from dresstune_ml.model import GarmentNet  # noqa: E402
 
 
 def fixture(root: Path):
@@ -40,10 +43,17 @@ def test_metrics():
 
 def test_smoke_train_resume_and_infer(tmp_path):
     fixture(tmp_path / "set")
-    args = ["--root", str(tmp_path / "set"), "--out", str(tmp_path / "out"), "--smoke", "--device", "cpu"]
+    args = ["--root", str(tmp_path / "set"), "--out", str(tmp_path / "out"), "--smoke", "--device", "cpu", "--cache", str(tmp_path / "cache"), "--attr-loss", "asl"]
     run = train.main(args)
     train.main([*args, "--resume", str(run / "last.pt")])
     saved = json.loads((run / "metrics.json").read_text())
     assert saved["smoke"] and saved["category"]["per_class"] and (run / "config.json").is_file()
+    assert list((tmp_path / "cache").rglob("*.jpg"))
     result = Predictor(run / "best.pt", "cpu").predict(Image.new("RGB", (20, 20)))
     assert result["categories"][0]["name"] in ("shirt", "top")
+
+
+@pytest.mark.parametrize("arch", ["mobilenet", "efficientnet", "convnext"])
+def test_backbones(arch):
+    category, attribute = GarmentNet(arch, 3, 5)(torch.zeros(2, 3, 64, 64))
+    assert category.shape == (2, 3) and attribute.shape == (2, 5)

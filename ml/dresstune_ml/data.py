@@ -1,11 +1,12 @@
 """One sample per annotated garment: its box crop, one category, a multi-hot attribute vector."""
-import hashlib, json
+import hashlib, json, os
 from pathlib import Path
 
 import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import Dataset
+from torchvision.transforms import ColorJitter
 
 MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 
@@ -75,21 +76,50 @@ def is_dev(key: str, fraction: float = 0.1) -> bool:
 
 
 class Crops(Dataset):
-    def __init__(self, records, categories: list[int], attributes: list[int], size: int, augment: bool = False):
+    def __init__(self, records, categories: list[int], attributes: list[int], size: int, augment: bool = False, cache: Path | None = None):
         self.records, self.size, self.augment = records, size, augment
+        self.side = round(size * 1.25)  # leaves room for the random scale crop
+        self.cache = cache / str(self.side) if cache else None
+        if self.cache:
+            self.cache.mkdir(parents=True, exist_ok=True)
+        self.jitter = ColorJitter(0.15, 0.15, 0.1)  # no hue shift: colour matters for some labels
         self.category = {c: i for i, c in enumerate(categories)}
         self.attribute = {a: i for i, a in enumerate(attributes)}
 
     def __len__(self):
         return len(self.records)
 
-    def __getitem__(self, i):
-        r = self.records[i]
+    def crop(self, r):
+        """Built on first use, then read from disk instead of decoding the full photo."""
+        file = None
+        if self.cache:
+            stat = r["path"].stat()
+            key = f'{r["path"].resolve()}|{stat.st_size}|{stat.st_mtime_ns}|{r["bbox"]}'
+            file = self.cache / (hashlib.sha1(key.encode()).hexdigest() + ".jpg")
+            if file.is_file():
+                with Image.open(file) as im:
+                    return im.convert("RGB")
         x, y, w, h = r["bbox"]
         with Image.open(r["path"]) as im:
             crop = im.convert("RGB").crop((x, y, x + w, y + h))
-        if self.augment and torch.rand(1).item() < 0.5:
-            crop = crop.transpose(Image.FLIP_LEFT_RIGHT)
+        crop.thumbnail((self.side, self.side), Image.BILINEAR)
+        if file:
+            tmp = file.with_suffix(f".{os.getpid()}.tmp")
+            crop.save(tmp, "JPEG", quality=95)
+            os.replace(tmp, file)
+        return crop
+
+    def __getitem__(self, i):
+        r = self.records[i]
+        crop = self.crop(r)
+        if self.augment:
+            w, h = crop.size
+            f = 0.88 + 0.12 * torch.rand(1).item()
+            cw, ch = max(1, int(w * f)), max(1, int(h * f))
+            left, top = int(torch.rand(1).item() * (w - cw + 1)), int(torch.rand(1).item() * (h - ch + 1))
+            crop = self.jitter(crop.crop((left, top, left + cw, top + ch)))
+            if torch.rand(1).item() < 0.5:
+                crop = crop.transpose(Image.FLIP_LEFT_RIGHT)
         target = torch.zeros(len(self.attribute))
         for a in r["attributes"]:
             if a in self.attribute:

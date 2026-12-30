@@ -1,7 +1,7 @@
 """Shared encoder with two heads: one category (softmax), many independent attributes (sigmoid)."""
 import torch
 from torch import nn
-from torchvision.models import MobileNet_V3_Large_Weights, mobilenet_v3_large
+from torchvision import models
 
 
 class GarmentNet(nn.Module):
@@ -14,17 +14,21 @@ class GarmentNet(nn.Module):
                 c = out
             self.encoder, width = nn.Sequential(*layers), c
         elif arch == "mobilenet":
-            weights = MobileNet_V3_Large_Weights.DEFAULT if pretrained else None
-            self.encoder, width = mobilenet_v3_large(weights=weights).features, 960
+            self.encoder, width = models.mobilenet_v3_large(weights="DEFAULT" if pretrained else None).features, 960
+        elif arch == "efficientnet":
+            self.encoder, width = models.efficientnet_v2_s(weights="DEFAULT" if pretrained else None).features, 1280
+        elif arch == "convnext":
+            self.encoder, width = models.convnext_tiny(weights="DEFAULT" if pretrained else None).features, 768
         else:
             raise ValueError(f"unknown arch {arch}")
         self.pool = nn.AdaptiveAvgPool2d(1)
+        self.norm = nn.LayerNorm(width) if arch == "convnext" else nn.Identity()
         self.drop = nn.Dropout(0.2)
         self.category = nn.Linear(width, categories)
         self.attribute = nn.Linear(width, attributes)
 
     def forward(self, x: torch.Tensor):
-        z = self.drop(self.pool(self.encoder(x)).flatten(1))
+        z = self.drop(self.norm(self.pool(self.encoder(x)).flatten(1)))
         return self.category(z), self.attribute(z)
 
 
