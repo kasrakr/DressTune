@@ -8,6 +8,7 @@ from PIL import Image, ImageStat
 from pydantic import BaseModel, Field
 
 from .analysis import Guess, find_checkpoint
+from .history import record
 from .routes import Job
 from .storage import write_json
 
@@ -102,6 +103,8 @@ def build_garment_router(data_dir: Path) -> APIRouter:
     jobs: dict[str, Job] = {}
     lock = threading.Lock()
 
+    router.busy = lambda: any(j.state == "running" for j in jobs.values())
+
     def image_file(image_id: uuid.UUID) -> Path:
         path = data_dir / "images" / f"{image_id.hex}.jpg"
         if not path.is_file():
@@ -134,6 +137,7 @@ def build_garment_router(data_dir: Path) -> APIRouter:
                         result = analyze_image(path, image_id, classifier, detector, data_dir / "overlays" / image_id,
                                                (checkpoint.parent.name, found.parent.name if found else None))
                         write_json(data_dir / "analyses" / f"{image_id}.json", result.model_dump())
+                        record(data_dir, "analysis", f"{len(result.garments)} garment(s)", result.model_dump())
                     except Exception:
                         failed += 1
                         (data_dir / "analyses" / f"{image_id}.json").unlink(missing_ok=True)

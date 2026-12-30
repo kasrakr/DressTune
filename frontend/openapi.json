@@ -1278,6 +1278,195 @@
           }
         }
       }
+    },
+    "/api/v1/history": {
+      "get": {
+        "summary": "History",
+        "operationId": "history_api_v1_history_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Entry"
+                  },
+                  "type": "array",
+                  "title": "Response History Api V1 History Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/favorites": {
+      "put": {
+        "summary": "Favorite",
+        "operationId": "favorite_api_v1_favorites_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Mark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/history/{record_id}": {
+      "delete": {
+        "summary": "Delete Record",
+        "operationId": "delete_record_api_v1_history__record_id__delete",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Removed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{image_id}": {
+      "delete": {
+        "summary": "Delete Analysis",
+        "operationId": "delete_analysis_api_v1_analyses__image_id__delete",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Removed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy": {
+      "get": {
+        "summary": "Privacy",
+        "operationId": "privacy_api_v1_privacy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Privacy"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/privacy/wipe": {
+      "post": {
+        "summary": "Wipe",
+        "operationId": "wipe_api_v1_privacy_wipe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wipe"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Removed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1430,6 +1619,39 @@
         "title": "Box",
         "description": "Fractions of the image width and height."
       },
+      "Category": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "path",
+          "files",
+          "bytes"
+        ],
+        "title": "Category"
+      },
       "Check": {
         "properties": {
           "key": {
@@ -1543,6 +1765,63 @@
         },
         "type": "object",
         "title": "Context"
+      },
+      "Entry": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "favorite": {
+            "type": "boolean",
+            "title": "Favorite",
+            "default": false
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "default": ""
+          },
+          "models": {
+            "type": "string",
+            "title": "Models",
+            "default": ""
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "default": []
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "title",
+          "created"
+        ],
+        "title": "Entry"
       },
       "Fields": {
         "properties": {
@@ -2063,6 +2342,31 @@
         ],
         "title": "Manifest"
       },
+      "Mark": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^(history|wardrobe|outfit):[0-9a-f]{32}$",
+            "title": "Key"
+          },
+          "favorite": {
+            "type": "boolean",
+            "title": "Favorite"
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Folder",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "favorite"
+        ],
+        "title": "Mark"
+      },
       "Match": {
         "properties": {
           "id": {
@@ -2254,6 +2558,27 @@
         "type": "object",
         "title": "Preferences"
       },
+      "Privacy": {
+        "properties": {
+          "data_dir": {
+            "type": "string",
+            "title": "Data Dir"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_dir",
+          "categories"
+        ],
+        "title": "Privacy"
+      },
       "Profile": {
         "properties": {
           "id": {
@@ -2291,6 +2616,27 @@
           "licence"
         ],
         "title": "Profile"
+      },
+      "Removed": {
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "title": "Deleted"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted",
+          "failed"
+        ],
+        "title": "Removed"
       },
       "Report": {
         "properties": {
@@ -2614,6 +2960,35 @@
           "source"
         ],
         "title": "WardrobeItem"
+      },
+      "Wipe": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "derived",
+              "all",
+              "history",
+              "preferences"
+            ],
+            "title": "Target"
+          },
+          "confirm": {
+            "type": "string",
+            "title": "Confirm"
+          },
+          "include_models": {
+            "type": "boolean",
+            "title": "Include Models",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "target",
+          "confirm"
+        ],
+        "title": "Wipe"
       }
     }
   }

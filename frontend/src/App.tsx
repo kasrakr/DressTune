@@ -9,10 +9,12 @@ import { Outfit } from "@/features/Outfit";
 import { Builder } from "@/features/Builder";
 import { Profile } from "@/features/Profile";
 import { Wardrobe } from "@/features/Wardrobe";
+import { History } from "@/features/History";
+import { Privacy } from "@/features/Privacy";
 import { System } from "@/features/System";
 import { Workspace } from "@/features/Workspace";
 
-const LINKS = [{ label: "Wardrobe", href: "/wardrobe" }, { label: "Builder", href: "/builder" }, { label: "Profile", href: "/profile" }, { label: "Outfit", href: "/outfit" }, { label: "Photos", href: "/photos" }, { label: "Datasets", href: "/datasets" }, { label: "Workspace", href: "/workspace" }, { label: "System", href: "/system" }];
+const LINKS = [{ label: "History", href: "/history" }, { label: "Privacy", href: "/privacy" }, { label: "Wardrobe", href: "/wardrobe" }, { label: "Builder", href: "/builder" }, { label: "Profile", href: "/profile" }, { label: "Outfit", href: "/outfit" }, { label: "Photos", href: "/photos" }, { label: "Datasets", href: "/datasets" }, { label: "Workspace", href: "/workspace" }, { label: "System", href: "/system" }];
 
 function stored(): "light" | "dark" {
   try {
@@ -60,6 +62,8 @@ export function App() {
             <Route path="/wardrobe" element={<Wardrobe />} />
             <Route path="/builder" element={<Builder />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/history" element={<History />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/system" element={<System />} />
             <Route path="*" element={<p>Page not found. <Link to="/">Go to the start page</Link></p>} />
           </Routes>

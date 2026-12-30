@@ -7,6 +7,7 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel
 
 from . import datasets as ds
+from .history import forget_image
 from .storage import write_json
 
 MAX_BYTES, MAX_PIXELS = 15 * 1024 * 1024, 40_000_000
@@ -119,6 +120,8 @@ def build_router(data_dir: Path) -> APIRouter:
     def delete_image(image_id: uuid.UUID):
         (data_dir / "images" / f"{image_id.hex}.jpg").unlink(missing_ok=True)
         (data_dir / "analyses" / f"{image_id.hex}.json").unlink(missing_ok=True)
+        forget_image(data_dir, image_id.hex)
         shutil.rmtree(data_dir / "overlays" / image_id.hex, ignore_errors=True)
 
+    router.busy = lambda: any(j.state == "running" for j in jobs.values())
     return router

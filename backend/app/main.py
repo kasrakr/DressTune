@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .analysis import build_analysis_router, find_checkpoint
 from .garments import build_garment_router
+from .history import build_history_router
 from .routes import build_router
 from .style_routes import build_style_router
 from .wardrobe import build_wardrobe_router
@@ -59,11 +60,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> Health:
         return Health(status="ok", version=app.version, data_dir=str(settings.data_dir.expanduser().resolve()), model_available=find_checkpoint(settings.data_dir.expanduser()) is not None)
 
-    app.include_router(build_router(settings.data_dir.expanduser().resolve()))
+    app.include_router(datasets := build_router(settings.data_dir.expanduser().resolve()))
     app.include_router(build_analysis_router(settings.data_dir.expanduser().resolve()))
-    app.include_router(build_garment_router(settings.data_dir.expanduser().resolve()))
+    app.include_router(garments := build_garment_router(settings.data_dir.expanduser().resolve()))
     app.include_router(build_style_router(settings.data_dir.expanduser().resolve()))
     app.include_router(build_wardrobe_router(settings.data_dir.expanduser().resolve()))
+    app.include_router(build_history_router(settings.data_dir.expanduser().resolve(), lambda: datasets.busy() or garments.busy()))
     return app
 
 

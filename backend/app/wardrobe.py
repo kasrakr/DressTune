@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from . import style
 from .analysis import find_checkpoint
 from .garments import ImageResult
+from .history import record
 from .storage import write_json
 from .style_routes import Context, Preferences, Report
 
@@ -330,6 +331,7 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
             raise HTTPException(409, f"{'; '.join(conflicts(items))}. Tick “allow anyway” to save it.")
         outfit.id = uuid.UUID(outfit.id).hex if outfit.id else uuid.uuid4().hex
         write_json(outfit_dir / f"{outfit.id}.json", outfit.model_dump(mode="json"))
+        record(data_dir, "outfit", f"Saved “{outfit.name}” ({outfit.status})", {"item_ids": outfit.item_ids}, ref=outfit.id)
         return outfit
 
     @router.delete("/outfits/{outfit_id}", status_code=204)
@@ -347,8 +349,11 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
     def compare(req: CompareRequest):
         a, b = read(outfit_dir, Outfit, req.before), read(outfit_dir, Outfit, req.after)
         b_context = b.model_copy(update={"context": a.context})  # same context, so only the pieces differ
-        return Comparison(before=report(a), after=report(b_context), added=[i for i in b.item_ids if i not in a.item_ids],
-                          removed=[i for i in a.item_ids if i not in b.item_ids])
+        result = Comparison(before=report(a), after=report(b_context), added=[i for i in b.item_ids if i not in a.item_ids],
+                            removed=[i for i in a.item_ids if i not in b.item_ids])
+        record(data_dir, "comparison", f"{a.name} compared with {b.name}",
+               {"item_ids": list(dict.fromkeys(a.item_ids + b.item_ids)), "result": result.model_dump()})
+        return result
 
     @router.post("/recommendations", response_model=list[Suggestion])
     def suggest(context: Context):
@@ -357,6 +362,7 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
     @router.post("/feedback", status_code=204)
     def vote(v: Vote):
         write_json(votes_path, [*votes(), v.model_dump()][-500:])
+        record(data_dir, "recommendation", f"You chose “{v.action}” on a suggestion", {"item_ids": v.item_ids})
 
     @router.delete("/feedback", status_code=204)
     def forget():
