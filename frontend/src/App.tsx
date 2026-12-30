@@ -6,10 +6,13 @@ import StrobeDivaFooter from "@/components/ui/strobe-diva-footer";
 import { Datasets } from "@/features/Datasets";
 import { Photos } from "@/features/Photos";
 import { Outfit } from "@/features/Outfit";
+import { Builder } from "@/features/Builder";
+import { Profile } from "@/features/Profile";
+import { Wardrobe } from "@/features/Wardrobe";
 import { System } from "@/features/System";
 import { Workspace } from "@/features/Workspace";
 
-const LINKS = [{ label: "Outfit", href: "/outfit" }, { label: "Photos", href: "/photos" }, { label: "Datasets", href: "/datasets" }, { label: "Workspace", href: "/workspace" }, { label: "System", href: "/system" }];
+const LINKS = [{ label: "Wardrobe", href: "/wardrobe" }, { label: "Builder", href: "/builder" }, { label: "Profile", href: "/profile" }, { label: "Outfit", href: "/outfit" }, { label: "Photos", href: "/photos" }, { label: "Datasets", href: "/datasets" }, { label: "Workspace", href: "/workspace" }, { label: "System", href: "/system" }];
 
 function stored(): "light" | "dark" {
   try {
@@ -54,6 +57,9 @@ export function App() {
             <Route path="/datasets" element={<Datasets />} />
             <Route path="/photos" element={<Photos />} />
             <Route path="/outfit" element={<Outfit />} />
+            <Route path="/wardrobe" element={<Wardrobe />} />
+            <Route path="/builder" element={<Builder />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/system" element={<System />} />
             <Route path="*" element={<p>Page not found. <Link to="/">Go to the start page</Link></p>} />
           </Routes>

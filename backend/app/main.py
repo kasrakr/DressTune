@@ -13,6 +13,7 @@ from .analysis import build_analysis_router, find_checkpoint
 from .garments import build_garment_router
 from .routes import build_router
 from .style_routes import build_style_router
+from .wardrobe import build_wardrobe_router
 
 
 class Settings(BaseSettings):
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(build_analysis_router(settings.data_dir.expanduser().resolve()))
     app.include_router(build_garment_router(settings.data_dir.expanduser().resolve()))
     app.include_router(build_style_router(settings.data_dir.expanduser().resolve()))
+    app.include_router(build_wardrobe_router(settings.data_dir.expanduser().resolve()))
     return app
 
 

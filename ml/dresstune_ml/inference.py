@@ -60,3 +60,10 @@ class Predictor:
         square = Image.fromarray((cam * 255).astype("uint8")).resize((side, side), Image.BILINEAR)
         left, top = (side - image.width) // 2, (side - image.height) // 2
         return square.crop((left, top, left + image.width, top + image.height))  # undo the padding
+
+    @torch.inference_mode()
+    def embed(self, image: Image.Image) -> list[float]:
+        """Unit-length encoder features, for visual similarity."""
+        x = to_tensor(image, self.config["image_size"])[None].to(self.device)
+        z = self.model.norm(self.model.pool(self.model.encoder(x)).flatten(1))
+        return torch.nn.functional.normalize(z, dim=1)[0].cpu().tolist()

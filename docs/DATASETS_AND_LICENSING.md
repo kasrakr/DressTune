@@ -50,3 +50,6 @@ Adapter status: tested on synthetic files in this layout, not yet on the officia
 ## Phase 5 decision
 Polyvore Outfits, FashionVC and PFE were not downloaded or used: image availability and data terms are still unverified.
 Outfit compatibility is therefore rule-based. No listed dataset provides personal colour-season labels, and none are produced.
+
+## Phase 6 decision
+FashionIQ was not downloaded or reviewed. Similar items are searched only in the own wardrobe.

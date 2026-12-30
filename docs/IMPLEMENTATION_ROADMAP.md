@@ -20,4 +20,4 @@ Extensions after the MVP: garment detection/segmentation, Polyvore compatibility
 - Hardware: RTX 3050 Laptop (6 GB VRAM), 12 GB RAM. Phase 4 starts with small batches and mixed precision.
 
 ## Status
-Phases 1 to 5 built. Open: learned compatibility (Polyvore), optional portrait palette, export and delete-all.
+Phases 1 to 6 built. Open: learned compatibility (Polyvore), optional portrait palette, export and delete-all.

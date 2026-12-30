@@ -37,6 +37,11 @@ class Preferences(BaseModel):
     warmth: Literal["cold", "neutral", "warm"] = "neutral"
     colors: list[str] = Field(default_factory=list, max_length=12)
     avoid: dict[str, list[str]] = {}
+    disliked_colors: list[str] = Field(default_factory=list, max_length=12)
+    types: list[str] = []
+    occasions: list[str] = []
+    seasons: list[str] = []
+    style_tags: list[str] = []
     ignored: list[str] = []
     context: Context = Context()
     outfit: dict[str, Item] = {}  # ticked garments, by garment id

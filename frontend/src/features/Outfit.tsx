@@ -102,6 +102,7 @@ export function Outfit() {
         <p>Saved colours: {(prefs.colors ?? []).map((c) => <button key={c} className="chip" aria-label={`Remove colour ${c}`} style={{ borderLeft: `18px solid ${c}` }} onClick={() => save({ ...prefs, colors: prefs.colors!.filter((x) => x !== c) })}>{c} ×</button>)}</p>
         {!!prefs.ignored?.length && <button className="link" onClick={() => save({ ...prefs, ignored: [] })}>Restore {prefs.ignored.length} dismissed rule(s)</button>}
         <p><button className="link" disabled={!Object.keys(chosen).length} onClick={() => { setReport(undefined); setChosen(() => ({})); }}>Clear ticks</button></p>
+        {new Set(Object.values(chosen).map((i) => i.image_id)).size > 1 && <p role="note">Ticked pieces come from different photos. Check that you mean to combine them.</p>}
         <p><LiquidMetalButton onClick={assess} disabled={!Object.keys(chosen).length}>Assess outfit</LiquidMetalButton></p>
         {error && <p role="alert">{error}</p>}
       </section>
