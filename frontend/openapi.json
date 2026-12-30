@@ -256,10 +256,99 @@
           }
         }
       }
+    },
+    "/api/v1/images/{image_id}/analyze": {
+      "post": {
+        "summary": "Analyze",
+        "operationId": "analyze_api_v1_images__image_id__analyze_post",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Image Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Box"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Analysis": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/Guess"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/Guess"
+            },
+            "type": "array",
+            "title": "Attributes"
+          },
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "smoke": {
+            "type": "boolean",
+            "title": "Smoke"
+          },
+          "device": {
+            "type": "string",
+            "title": "Device"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "attributes",
+          "run",
+          "smoke",
+          "device"
+        ],
+        "title": "Analysis"
+      },
       "Body_upload_api_v1_images_post": {
         "properties": {
           "file": {
@@ -274,6 +363,59 @@
           "file"
         ],
         "title": "Body_upload_api_v1_images_post"
+      },
+      "Box": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X",
+            "default": 0
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "default": 0
+          },
+          "width": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "default": 1
+          },
+          "height": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Height",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "title": "Box",
+        "description": "Fractions of the image width and height."
+      },
+      "Guess": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "confidence"
+        ],
+        "title": "Guess"
       },
       "HTTPValidationError": {
         "properties": {

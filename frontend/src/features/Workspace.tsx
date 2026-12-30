@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Analysis } from "./Analysis";
 import { BASE } from "@/api/client";
 import { MercuryUpload } from "@/components/ui/mercury-upload";
 
@@ -9,6 +10,7 @@ export function Workspace() {
   const [progress, setProgress] = useState(0);
   const [url, setUrl] = useState<string>();
   const [error, setError] = useState<string>();
+  const [imageId, setImageId] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const request = useRef<XMLHttpRequest>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -30,7 +32,7 @@ export function Workspace() {
     xhr.upload.onprogress = (e) => e.lengthComputable && setProgress(0.99 * (e.loaded / e.total));
     xhr.onload = () => {
       if (xhr.status !== 201) return fail("The image was rejected. Use a readable JPEG, PNG or WebP.");
-      setProgress(1); setUrl(URL.createObjectURL(file));
+      setProgress(1); setImageId(JSON.parse(xhr.responseText).id); setUrl(URL.createObjectURL(file));
     };
     xhr.onerror = () => fail("The local API is not reachable. Start the backend and try again.");
     const body = new FormData();
@@ -49,7 +51,7 @@ export function Workspace() {
       </section>
       <section className="panel">
         <h2>Preview</h2>
-        {url ? <img src={url} alt="Your selected photo" style={{ maxWidth: "100%", maxHeight: "65vh" }} /> : <p className="muted">Choose a photo to see it here.</p>}
+        {url && imageId ? <Analysis key={imageId} imageId={imageId} url={url} /> : <p className="muted">Choose a photo to see it here.</p>}
       </section>
     </div>
   );

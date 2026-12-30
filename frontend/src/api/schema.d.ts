@@ -141,10 +141,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/images/{image_id}/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyze */
+        post: operations["analyze_api_v1_images__image_id__analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Analysis */
+        Analysis: {
+            /** Categories */
+            categories: components["schemas"]["Guess"][];
+            /** Attributes */
+            attributes: components["schemas"]["Guess"][];
+            /** Run */
+            run: string;
+            /** Smoke */
+            smoke: boolean;
+            /** Device */
+            device: string;
+        };
         /** Body_upload_api_v1_images_post */
         Body_upload_api_v1_images_post: {
             /**
@@ -152,6 +182,39 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /**
+         * Box
+         * @description Fractions of the image width and height.
+         */
+        Box: {
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * Width
+             * @default 1
+             */
+            width: number;
+            /**
+             * Height
+             * @default 1
+             */
+            height: number;
+        };
+        /** Guess */
+        Guess: {
+            /** Name */
+            name: string;
+            /** Confidence */
+            confidence: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -521,6 +584,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_api_v1_images__image_id__analyze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Box"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Analysis"];
+                };
             };
             /** @description Validation Error */
             422: {

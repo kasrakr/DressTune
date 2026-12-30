@@ -34,8 +34,8 @@ export function Datasets() {
       <section>
         <h1>Datasets</h1>
         <p className="muted">Registering records where a dataset is on this computer. Nothing is uploaded or copied, and the folder is only read.</p>
-        <label htmlFor="root">Full path of the Fashionpedia folder</label>
-        <input id="root" className="field" value={root} onChange={(e) => setRoot(e.target.value)} placeholder="Y:\Datasets\Fashionpedia" />
+        <label htmlFor="dataset-root">Full path of the Fashionpedia folder</label>
+        <input id="dataset-root" className="field" value={root} onChange={(e) => setRoot(e.target.value)} placeholder="Y:\Datasets\Fashionpedia" />
         <p><label><input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> Deep check: decode and hash every image (much slower)</label></p>
         <LiquidMetalButton onClick={scan} disabled={!root.trim() || job?.state === "running"}>Scan folder</LiquidMetalButton>
         {job && <p role="status">{job.message} <progress value={job.progress} max={1} /></p>}

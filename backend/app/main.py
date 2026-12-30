@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .analysis import build_analysis_router, find_checkpoint
 from .routes import build_router
 
 
@@ -53,9 +54,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/health", response_model=Health)
     def health() -> Health:
-        return Health(status="ok", version=app.version, data_dir=str(settings.data_dir.expanduser().resolve()), model_available=False)
+        return Health(status="ok", version=app.version, data_dir=str(settings.data_dir.expanduser().resolve()), model_available=find_checkpoint(settings.data_dir.expanduser()) is not None)
 
     app.include_router(build_router(settings.data_dir.expanduser().resolve()))
+    app.include_router(build_analysis_router(settings.data_dir.expanduser().resolve()))
     return app
 
 
