@@ -58,3 +58,6 @@ python -m dresstune_ml.polyvore --root <polyvore_outfits> --classifier ~/.dresst
 Defaults: disjoint split, frozen classifier features (cached), 2-layer set Transformer, one-cycle schedule, early
 stopping on validation. `metrics.json` reports test compatibility AUC and fill-in-the-blank against a cosine baseline.
 Use the model only if it beats the baseline.
+On the disjoint split, training items that also appear in valid or test are removed (`--keep-shared` keeps them).
+`--encoder imagenet` trains on ImageNet ConvNeXt-Tiny features for comparison. Those runs go to
+`~/.dresstune/models/polyvore-experiments/`, which the app does not load. Compare runs by `best_valid`.

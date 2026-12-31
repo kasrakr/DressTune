@@ -1,16 +1,20 @@
 """Outfit compatibility on Polyvore Outfits (Vasileva et al., CC BY 4.0 per the authors' dataset card).
 
 python -m dresstune_ml.polyvore --root <polyvore_outfits> --classifier <best.pt>
-The classifier's image encoder stays frozen; only a small set model is trained on its features.
+python -m dresstune_ml.polyvore --root <polyvore_outfits> --encoder imagenet   (comparison only)
+The image encoder stays frozen; only a small set model is trained on its features.
 """
 import argparse, bisect, hashlib, json, random, time
 from pathlib import Path
+from types import SimpleNamespace
 
 import torch
 from torch import nn
+from torchvision import models
 
 from .features import extract
 from .inference import Predictor
+from .model import pick_device
 
 MAX_ITEMS = 12
 
@@ -18,8 +22,9 @@ MAX_ITEMS = 12
 class SetScorer(nn.Module):
     """Order-independent: a summary token attends over the items of one outfit."""
 
-    def __init__(self, width: int, dim: int = 256):
+    def __init__(self, width: int, dim: int = 256, scale: float = 1.0):
         super().__init__()
+        self.scale = scale  # unit-length features are tiny per dimension
         self.project = nn.Linear(width, dim)
         self.summary = nn.Parameter(torch.zeros(1, 1, dim))
         layer = nn.TransformerEncoderLayer(dim, 4, 2 * dim, 0.2, batch_first=True, norm_first=True)
@@ -27,7 +32,7 @@ class SetScorer(nn.Module):
         self.head = nn.Sequential(nn.LayerNorm(dim), nn.Linear(dim, 1))
 
     def forward(self, items, padding):
-        x = torch.cat([self.summary.expand(len(items), -1, -1), self.project(items)], 1)
+        x = torch.cat([self.summary.expand(len(items), -1, -1), self.project(items * self.scale)], 1)
         mask = torch.cat([padding.new_zeros(len(items), 1), padding], 1)
         return self.head(self.encoder(x, src_key_padding_mask=mask)[:, 0]).squeeze(1)
 
@@ -92,6 +97,16 @@ def load(root: Path, split_name: str):
     return root, meta, splits
 
 
+def imagenet(device: str) -> SimpleNamespace:
+    """ImageNet ConvNeXt-Tiny with its own final norm, shaped like a Predictor for extract()."""
+    net = models.convnext_tiny(weights="DEFAULT")
+    norm = nn.LayerNorm(768, eps=1e-6)
+    norm.load_state_dict(net.classifier[0].state_dict())
+    where = pick_device(device)
+    model = nn.ModuleDict({"encoder": net.features, "pool": net.avgpool, "norm": norm}).to(where).eval()
+    return SimpleNamespace(model=model, config={"image_size": 224}, device=where)
+
+
 def evaluate(data, scorer) -> dict:
     labels = [label for label, _ in data["compat"]]
     answers = scorer([q + [a] for q, options, _ in data["fitb"] for a in options])
@@ -106,9 +121,11 @@ def evaluate(data, scorer) -> dict:
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, required=True)
-    p.add_argument("--classifier", type=Path, required=True)
+    p.add_argument("--classifier", type=Path)
+    p.add_argument("--encoder", choices=["classifier", "imagenet"], default="classifier")
+    p.add_argument("--keep-shared", action="store_true", help="train on items that also appear in valid or test")
     p.add_argument("--split", choices=["disjoint", "nondisjoint"], default="disjoint")
-    p.add_argument("--out", type=Path, default=Path.home() / ".dresstune" / "models" / "polyvore")
+    p.add_argument("--out", type=Path)
     p.add_argument("--cache", type=Path, default=Path.home() / ".dresstune" / "cache" / "polyvore")
     p.add_argument("--run")
     p.add_argument("--epochs", type=int, default=30)
@@ -118,16 +135,22 @@ def main(argv=None):
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--device", default="auto")
     a = p.parse_args(argv)
+    own = a.encoder == "classifier"
+    if own and not a.classifier:
+        p.error("--classifier is required unless --encoder imagenet")
+    # the app loads the newest run in models/polyvore and cannot use ImageNet features, so keep those apart
+    out = a.out or Path.home() / ".dresstune" / "models" / ("polyvore" if own else "polyvore-experiments")
     random.seed(42)
     torch.manual_seed(42)
 
     root, meta, splits = load(a.root, a.split)
-    predictor = Predictor(a.classifier, a.device)
+    predictor = Predictor(a.classifier, a.device) if own else imagenet(a.device)
     device = predictor.device
     names = sorted({i for s in splits.values() for o in s["outfits"] for i in o}
                    | {i for s in splits.values() for _, o in s.get("compat", []) for i in o}
                    | {i for s in splits.values() for q, opts, _ in s.get("fitb", []) for i in q + opts})
-    key = hashlib.sha1(f"{a.classifier.resolve()}|{a.classifier.stat().st_mtime_ns}|{len(names)}|{a.split}".encode()).hexdigest()
+    source = f"{a.classifier.resolve()}|{a.classifier.stat().st_mtime_ns}" if own else "imagenet-convnext-tiny"
+    key = hashlib.sha1(f"{source}|{len(names)}|{a.split}".encode()).hexdigest()
     cached = a.cache / f"{key}.pt"
     if cached.is_file():
         features = torch.load(cached, weights_only=True)
@@ -142,15 +165,21 @@ def main(argv=None):
         if "compat" in data:
             data["compat"] = [(y, o) for y, o in data["compat"] if all(i in features for i in o)]
             data["fitb"] = [q for q in data["fitb"] if all(i in features for i in q[0] + q[1])]
+    held = {i for s in ("valid", "test") for o in splits[s]["outfits"] for i in o}
+    held |= {i for s in ("valid", "test") for _, o in splits[s]["compat"] for i in o}
+    held |= {i for s in ("valid", "test") for q, options, _ in splits[s]["fitb"] for i in q + options}
     train = splits["train"]["outfits"]
+    shared = held & {i for o in train for i in o}
+    drop = a.split == "disjoint" and not a.keep_shared
+    if drop:  # a disjoint split must not teach the model anything about held-out items
+        train = [k for o in train if len(k := [i for i in o if i not in shared]) > 1]
+    print(f"{len(shared)} training items also in valid/test ({'removed' if drop else 'kept'}); {len(train)} training outfits")
     if not train or not splits["valid"]["compat"] or not splits["test"]["compat"]:
         raise SystemExit("Too few images were found to train and evaluate.")
 
     pool: dict[str, list[str]] = {}
     for item in {i for o in train for i in o}:
         pool.setdefault(meta.get(item, {}).get("semantic_category", "?"), []).append(item)
-    held = {i for s in ("valid", "test") for o in splits[s]["outfits"] for i in o}
-    shared = len(held & {i for o in train for i in o})
 
     def corrupt(outfit):
         """Negative example: swap one, some or all items for others of the same type."""
@@ -158,11 +187,12 @@ def main(argv=None):
         return [random.choice(pool.get(meta.get(x, {}).get("semantic_category", "?"), [x])) if n in chosen else x
                 for n, x in enumerate(outfit)]
 
-    model = SetScorer(len(next(iter(features.values())))).to(device)
+    width = len(next(iter(features.values())))
+    model = SetScorer(width, scale=width**0.5).to(device)
     optim = torch.optim.AdamW(model.parameters(), a.lr, weight_decay=0.05)
     steps = -(-len(train) // a.batch_size)
     schedule = torch.optim.lr_scheduler.OneCycleLR(optim, a.lr * 3, total_steps=a.epochs * steps)
-    run = a.out / (a.run or time.strftime("%Y%m%d-%H%M%S"))
+    run = out / (a.run or time.strftime("%Y%m%d-%H%M%S"))
     run.mkdir(parents=True, exist_ok=True)
     best, stale, history = -1.0, 0, []
     for epoch in range(a.epochs):
@@ -187,14 +217,16 @@ def main(argv=None):
         if value > best:
             best, stale = value, 0
             negatives = [o for y, o in splits["valid"]["compat"] if y == 0]
-            torch.save({"model": model.state_dict(), "width": model.project.in_features, "classifier": a.classifier.parent.name,
+            torch.save({"model": model.state_dict(), "width": model.project.in_features, "classifier": a.classifier.parent.name if own else "imagenet", "scale": model.scale,
                         "mismatched": score(model, negatives, features, device).sort().values.tolist()}, run / "best.pt")
         else:
             stale += 1
             if stale >= a.patience:
                 break
     model.load_state_dict(torch.load(run / "best.pt", map_location=device, weights_only=True)["model"])
-    report = {"split": a.split, "train_outfits": len(train), "train_items_also_in_valid_or_test": shared, "history": history,
+    report = {"split": a.split, "encoder": a.encoder, "train_outfits": len(train), "train_items_also_in_valid_or_test": len(shared),
+              "shared_items_removed_from_train": drop, "history": history,
+              "best_valid": max(history, key=lambda h: h["compatibility_auc"] + h["fill_in_the_blank"]),
               "test": evaluate(splits["test"], lambda o: score(model, o, features, device)),
               "test_cosine_baseline": evaluate(splits["test"], lambda o: cosine_score(o, features))}
     (run / "metrics.json").write_text(json.dumps(report, indent=2))
@@ -206,7 +238,7 @@ class Scorer:
     def __init__(self, checkpoint: Path):
         state = torch.load(checkpoint, map_location="cpu", weights_only=True)
         self.classifier, self.mismatched = state["classifier"], state["mismatched"]
-        self.model = SetScorer(state["width"])
+        self.model = SetScorer(state["width"], scale=state.get("scale", 1.0))  # older runs were unscaled
         self.model.load_state_dict(state["model"])
 
     def assess(self, vectors: dict[str, list[float]]) -> dict:

@@ -44,5 +44,26 @@ def test_train_evaluate_and_score(tmp_path):
                          "--cache", str(tmp_path / "f"), "--epochs", "2", "--workers", "0", "--device", "cpu"])
     saved = json.loads((run / "metrics.json").read_text())
     assert saved["train_items_also_in_valid_or_test"] == 0 and saved["test"]["questions"] == 1 and "test_cosine_baseline" in saved
+    assert polyvore.Scorer(run / "best.pt").model.scale == 16  # sqrt of the 256-wide test encoder
+    old = torch.load(run / "best.pt", weights_only=True)
+    del old["scale"]
+    torch.save(old, run / "old.pt")
+    assert polyvore.Scorer(run / "old.pt").model.scale == 1
     result = polyvore.Scorer(run / "best.pt").assess({k: [0.1] * 256 for k in "abc"})
     assert 0 <= result["score"] <= 1 and 0 <= result["beats"] <= 1
+
+
+def test_shared_items_and_imagenet_encoder(tmp_path, monkeypatch):
+    real = polyvore.models.convnext_tiny
+    monkeypatch.setattr(polyvore.models, "convnext_tiny", lambda weights: real(weights=None))  # no download
+    layout(tmp_path / "pv")
+    path = tmp_path / "pv" / "disjoint" / "train.json"
+    outfits = json.loads(path.read_text())
+    outfits[0]["items"][0]["item_id"] = "200"  # a test item leaks into train
+    path.write_text(json.dumps(outfits))
+    (tmp_path / "pv" / "polyvore_item_metadata.json").write_text("{}")
+    args = ["--root", str(tmp_path / "pv"), "--encoder", "imagenet", "--out", str(tmp_path / "r"),
+            "--cache", str(tmp_path / "f"), "--epochs", "1", "--workers", "0", "--device", "cpu"]
+    for extra, removed in (([], True), (["--keep-shared"], False)):
+        saved = json.loads((polyvore.main(args + extra + ["--run", str(removed)]) / "metrics.json").read_text())
+        assert saved["train_items_also_in_valid_or_test"] == 1 and saved["shared_items_removed_from_train"] is removed
