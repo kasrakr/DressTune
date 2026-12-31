@@ -56,7 +56,7 @@ FashionIQ was not downloaded or reviewed. Similar items are searched only in the
 
 ## Card: Polyvore Outfits
 - **Source:** https://huggingface.co/datasets/mvasil/polyvore-outfits (the authors); format from https://github.com/mvasil/fashion-compatibility. Checked 2026-12-31. This replaces the earlier "unverified" entry.
-- **Licence:** the card states CC BY 4.0; access may require signing in and accepting a request. The images are product photos collected from Polyvore, so avoid redistributing them.
+- **Licence and access:** the card states CC BY 4.0, but also restricts access to academic and non-profit research and says the authors do not own the image or metadata copyrights. Treat as research-only; do not redistribute images or trained weights, or use commercially, without permission. The images are product photos collected from Polyvore, so avoid redistributing them.
 - **Citation:** Vasileva et al., "Learning Type-Aware Embeddings for Fashion Compatibility", ECCV 2018.
 - **Split:** disjoint by default; the run records how many training items also appear in valid or test. Duplicate photos under different ids are not detected.
 - **Bias:** one closed website's users, mostly womenswear product shots; wardrobe crops of worn clothes differ.

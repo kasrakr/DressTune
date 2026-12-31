@@ -56,7 +56,7 @@ annotation and image rights differ. Fashionpedia is configured on the Datasets p
 | Dataset | Status here | Downloaded and used | Caution |
 |---|---|---|---|
 | [Fashionpedia](https://fashionpedia.github.io/home/) | Supported | Yes: classifier and detector | Annotations CC BY 4.0; images keep source terms |
-| [Polyvore Outfits](https://huggingface.co/datasets/mvasil/polyvore-outfits) | Loader and model, tested on synthetic files | No | CC BY 4.0 per authors' card |
+| [Polyvore Outfits](https://huggingface.co/datasets/mvasil/polyvore-outfits) | Loader and model, tested on synthetic files | No | Research-only access; card also states CC BY 4.0 |
 | [DeepFashion2](https://github.com/switchablenorms/DeepFashion2) | Not implemented | No | Blocked by access request; rights unverified |
 | [FashionVC](https://github.com/wangyu-ustc/PairFashionExplanation) | Not implemented | No | Not reviewed |
 | [FashionIQ](https://github.com/XiaoxiaoGuo/fashion-iq) | Postponed (not in this code) | No | CDLA variant unstated; image rights unverified |

@@ -50,8 +50,9 @@ Garment parts are excluded. DeepFashion2 is not used: its files and terms have n
 **Limits.** Occlusion, poor light, unusual poses, small items, blur, cropping and low resolution all reduce quality.
 
 ## Outfit compatibility (Polyvore)
-Download and unpack the authors' dataset from https://huggingface.co/datasets/mvasil/polyvore-outfits outside this repo. Then:
+Download the authors' dataset from https://huggingface.co/datasets/mvasil/polyvore-outfits outside this repo (access request required). Its images are in Parquet files. Then:
 ```bash
+python -m dresstune_ml.polyvore_images --root <polyvore_outfits>
 python -m dresstune_ml.polyvore --root <polyvore_outfits> --classifier ~/.dresstune/models/fashionpedia/<run>/best.pt --device cuda
 ```
 Defaults: disjoint split, frozen classifier features (cached), 2-layer set Transformer, one-cycle schedule, early
