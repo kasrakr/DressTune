@@ -1,4 +1,3 @@
-import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { Check } from "@/components/check";
 import GlassFolder from "@/components/ui/glass-folder";
 import { useCallback, useEffect, useState } from "react";
@@ -20,7 +19,7 @@ export function History() {
   const fail = (e: Error) => setMessage(e.message);
   const load = useCallback(() => { send<Entry[]>("/history", "GET").then(setEntries, fail); }, []);
   useEffect(load, [load]);
-  if (!entries) return message ? <p role="alert">{message}</p> : <MercuryProgress label="Loading history" />;
+  if (!entries) return <p role="status">{message || "Loading…"}</p>;
 
   const day = (e: Entry) => (e.created ? new Date(e.created).toLocaleDateString("sv") : "");
   const shown = entries.filter((e) => (!folder || e.folder === folder) && (!kind || e.kind === kind) && (!only || e.favorite) && (!from || day(e) >= from) && (!to || day(e) <= to)

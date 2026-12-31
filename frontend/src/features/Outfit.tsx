@@ -1,4 +1,3 @@
-import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { Check } from "@/components/check";
 import { useEffect, useState } from "react";
 import { api, BASE } from "@/api/client";
@@ -27,7 +26,7 @@ export function Outfit() {
     }, fail);
   }, []);
 
-  if (!prefs) return error ? <p role="alert">{error}</p> : <MercuryProgress label="Loading outfit" />;
+  if (!prefs) return <p role={error ? "alert" : "status"}>{error || "Loading…"}</p>;
   const context = prefs.context!;
   const chosen = (prefs.outfit ?? {}) as Record<string, Chosen>;
   // ticks and corrections are saved, so they survive leaving the page or restarting

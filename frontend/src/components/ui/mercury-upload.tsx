@@ -169,11 +169,13 @@ export interface MercuryUploadProps {
   accept?: string;
   /** progress-only mode: names the task, and hides the file picker and drop target */
   label?: string;
+  /** same animation, smaller and with no box around it */
+  compact?: boolean;
 }
 
 /** The same mercury pour for loading and jobs. Leave `value` out when the amount of work is unknown: it keeps pouring and shows no percentage. */
-export function MercuryProgress({ label, value }: { label: string; value?: number }) {
-  return <MercuryUpload label={label} progress={value} />;
+export function MercuryProgress({ label, value, compact }: { label: string; value?: number; compact?: boolean }) {
+  return <MercuryUpload label={label} progress={value} compact={compact} />;
 }
 
 /**
@@ -189,7 +191,7 @@ export function MercuryProgress({ label, value }: { label: string; value?: numbe
  * to drive it yourself, 0 to 1). `autoplay` uploads a sample file until the first real interaction. Reduced motion
  * fills the channel without the drops.
  */
-export function MercuryUpload({ autoplay = false, enableSound = false, volume = 0.8, onUpload, progress, accept, label }: MercuryUploadProps) {
+export function MercuryUpload({ autoplay = false, enableSound = false, volume = 0.8, onUpload, progress, accept, label, compact }: MercuryUploadProps) {
   const task = label !== undefined;
   const unknown = task && progress === undefined;
   const reduce = useReducedMotion();
@@ -247,12 +249,14 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
     const ro = new ResizeObserver(() => { size(); wake.current(); }); ro.observe(st);
     const drops: Drop[] = [];
     const rips: { x: number; age: number }[] = [];
+    let wasUnknown = false;
     let raf = 0, last = performance.now(), time = 1, hang = 0, shown = 0, half = 0, rad = 0, vHalf = 0, vRad = 0, pulled = 0, flow = 0;
     const D = new Float32Array(24), R = new Float32Array(8);
     const draw = (now: number) => {
       const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
       const sr = st.getBoundingClientRect(), k = sr.width / (st.offsetWidth || 1);
-      const cr = chan.current!.getBoundingClientRect(), hr = chip.current?.getBoundingClientRect();
+      if (!chan.current) return; // the frame can run just after the component has left the page
+      const cr = chan.current.getBoundingClientRect(), hr = chip.current?.getBoundingClientRect();
       const cx = (cr.left + cr.width / 2 - sr.left) / k, cy = (cr.top + cr.height / 2 - sr.top) / k, hw = cr.width / k / 2 - 4;
       const r0 = cr.height / k / 2 - 4;
       const sx = cx, sy = hr ? (hr.bottom - sr.top) / k + 1 : cy - 80;
@@ -260,7 +264,9 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       // the upload itself: yours if you pass `progress`, otherwise a believable one with pauses
       if (ph === "uploading") {
         // unknown amount of work: pour towards nearly full, empty, and start again
-        if (task && ext.current === undefined) { prog.current = 0.9; if (shown >= 0.88) shown = 0; }
+        if (task && ext.current === undefined) { wasUnknown = true; prog.current = 0.9; if (shown >= 0.88) shown = 0; }
+        // a real number has arrived after waiting: follow it from here
+        else if (wasUnknown) { wasUnknown = false; prog.current = ext.current!; shown = Math.min(shown, prog.current); }
         else if (ext.current !== undefined) prog.current = Math.max(prog.current, Math.min(1, ext.current));
         setPct(Math.round(prog.current * 100));
       }
@@ -359,7 +365,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
   const drop = (e: RDragEvent) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0]); };
   const done = phase === "done";
 
-  return (
+  const view = (
     <div
       ref={wrap}
       role={task ? "progressbar" : undefined}
@@ -368,7 +374,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       onDragOver={(e) => { e.preventDefault(); if (!task) setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={drop}
-      className="relative mt-4 w-full max-w-[460px] select-none overflow-hidden rounded-[28px] border border-[var(--rim)] [background:var(--glass)] px-6 pb-7 pt-7 text-[var(--ink)] shadow-[inset_0_1px_1px_var(--rim),0_18px_45px_-18px_var(--shade)]"
+      className={compact ? "relative w-[400px] origin-top-left scale-[0.6] select-none text-[var(--ink)]" : "relative mt-4 w-full max-w-[460px] select-none overflow-hidden rounded-[28px] border border-[var(--rim)] [background:var(--glass)] px-6 pb-7 pt-7 text-[var(--ink)] shadow-[inset_0_1px_1px_var(--rim),0_18px_45px_-18px_var(--shade)]"}
       style={{ outline: over ? "2px dashed var(--accent)" : "none", outlineOffset: -8 }}
     >
       <input ref={picker} type="file" accept={accept} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
@@ -376,7 +382,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
         <AnimatePresence mode="popLayout" initial={false}>
           {task ? (
             <div key="task" ref={chip} className="relative z-[2] flex max-w-full items-center rounded-[16px] px-4 py-2.5 text-center" style={{ background: "var(--surface)", boxShadow: "inset 0 1px 0 var(--rim), 0 0 0 1px var(--line), 0 10px 24px -14px var(--shade)" }}>
-              <span className="text-[14px] font-medium text-[var(--ink)]">{label}</span>
+              <span className={`font-medium text-[var(--ink)] ${compact ? "text-[20px]" : "text-[14px]"}`}>{label}</span>
             </div>
           ) : file ? (
             <motion.div key="chip" ref={chip} initial={{ opacity: 0, y: -14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: "spring", stiffness: 260, damping: 24 }}
@@ -409,7 +415,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       </div>
       <div className="mt-5 flex h-6 items-center justify-center" aria-live="polite">
         {task ? (
-          <p className="m-0 text-[12.5px] tabular-nums text-[var(--muted)]">{done ? "Done" : unknown ? "Please wait" : `${pct}%`}</p>
+          <p className={`m-0 tabular-nums text-[var(--muted)] ${compact ? "text-[19px]" : "text-[12.5px]"}`}>{done ? "Done" : unknown ? "Please wait" : `${pct}%`}</p>
         ) : done ? (
           <button type="button" onClick={() => { touched.current = true; reset(); }} className="rounded-full px-3 py-1 text-[12.5px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Choose another</button>
         ) : (
@@ -419,4 +425,6 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       <canvas ref={cvs} aria-hidden className="pointer-events-none absolute z-[1]" style={{ display: gl ? "block" : "none" }} />
     </div>
   );
+  // scaling does not shrink the space an element takes, so the small version sits in a box of its final size
+  return compact ? <div className="h-[112px] w-[240px]">{view}</div> : view;
 }

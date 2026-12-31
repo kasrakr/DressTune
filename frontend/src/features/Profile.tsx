@@ -1,4 +1,3 @@
-import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Check } from "@/components/check";
@@ -19,7 +18,7 @@ export function Profile() {
   const [error, setError] = useState("");
   const fail = (e: Error) => setError(e.message);
   useEffect(() => { send<Prefs>("/style/preferences", "GET").then(setPrefs, fail); }, []);
-  if (!prefs) return error ? <p role="alert">{error}</p> : <MercuryProgress label="Loading profile" />;
+  if (!prefs) return <p role="status">{error || "Loading…"}</p>;
   const save = (patch: Partial<Prefs>) => { const next = { ...prefs, ...patch }; setPrefs(next); send("/style/preferences", "PUT", next).catch(fail); };
 
   const tiles = (field: Multi, options: readonly string[]) => (

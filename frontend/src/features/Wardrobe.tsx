@@ -1,4 +1,3 @@
-import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { Check } from "@/components/check";
 import { useCallback, useEffect, useState } from "react";
 import { BASE } from "@/api/client";
@@ -14,13 +13,11 @@ export function Wardrobe() {
   const [sort, setSort] = useState("newest");
   const [newCategory, setNewCategory] = useState(CATEGORIES[0]);
   const [message, setMessage] = useState("");
-  const [adding, setAdding] = useState(false);
   const fail = (e: Error) => setMessage(e.message);
   const load = useCallback(() => { send<Item[]>("/wardrobe", "GET").then(setItems, fail); }, []);
   useEffect(() => { load(); send<S["ImageResult"][]>("/results", "GET").then(setPhotos, fail); }, [load]);
 
   async function upload(file: File) {
-    setAdding(true); setMessage("");
     const body = new FormData();
     body.append("file", file);
     try {
@@ -29,7 +26,6 @@ export function Wardrobe() {
       await send("/wardrobe/from-image", "POST", { image_id: (await res.json()).id, category: newCategory });
       setMessage("Added."); load();
     } catch (e) { fail(e as Error); }
-    setAdding(false);
   }
   const fromPhoto = (image_id: string) => send<Item[]>("/wardrobe/from-garments", "POST", { image_id }).then((a) => { setMessage(`Added ${a.length} item(s) and saved them as a draft outfit.`); load(); }, fail);
   const fromGarment = (image_id: string, garment_id: string) => send("/wardrobe/from-garments", "POST", { image_id, garment_id }).then(() => { setMessage("Added."); load(); }, fail);
@@ -57,7 +53,6 @@ export function Wardrobe() {
         </details>
         <p>Add from an image file: <select aria-label="Category of the new item" value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>{" "}
           <input type="file" aria-label="Item image" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} /></p>
-        {adding && <MercuryProgress label="Adding item" />}
         <p><input aria-label="Search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />{" "}
           <select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">all categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>{" "}
           <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option>newest</option><option>name</option></select></p>

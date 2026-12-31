@@ -121,3 +121,13 @@ main .pieces .x { border:0; background:none; color:var(--muted); font-size:1.2re
 
 /* theme switch label */
 .theme-label { font:400 1.15rem Anton,Impact,sans-serif; letter-spacing:.03em; text-transform:uppercase; color:var(--ink); }
+
+/* photos page: one slim top bar, then the photo beside its predictions */
+.photos { display:grid; gap:.5rem; }
+.photos-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+main .photos-bar h1 { font-size:2.2rem; margin:0 auto 0 0; }
+.photos-bar .thumb { padding:3px; border-radius:14px; } .photos-bar .thumb img { width:44px; height:44px; border-radius:10px; }
+.photos-bar .metal { min-height:42px; min-width:0; }
+.photos-view { display:grid; grid-template-columns:minmax(0,1fr) minmax(18rem,26rem); gap:1.25rem; align-items:start; }
+.photos-results { max-height:80vh; overflow:auto; }
+@media (max-width:52rem) { .photos-view { grid-template-columns:minmax(0,1fr); } .photos-results { max-height:none; } }

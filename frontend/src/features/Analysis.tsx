@@ -1,4 +1,3 @@
-import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { useState, type PointerEvent } from "react";
 import { api } from "@/api/client";
 import type { components } from "@/api/schema";
@@ -44,7 +43,6 @@ export function Analysis({ imageId, url }: { imageId: string; url: string }) {
       </div>
       <p><LiquidMetalButton onClick={analyze} disabled={busy}>{busy ? "Analysing…" : "Analyse clothing"}</LiquidMetalButton>{" "}
         <button className="link" onClick={() => { setBox(FULL); setResult(undefined); }}>Select whole photo</button></p>
-      {busy && <MercuryProgress label="Analysing clothing" />}
       {error && <p role="alert">{error}</p>}
       {result && <div aria-live="polite">
         {result.smoke && <p role="alert">This is a smoke-test model. Its predictions are meaningless.</p>}

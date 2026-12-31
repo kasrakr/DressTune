@@ -1,4 +1,3 @@
-import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { Check } from "@/components/check";
 import { useCallback, useEffect, useState } from "react";
 import { api, BASE, type Job, type Manifest, type Profile } from "@/api/client";
@@ -40,9 +39,7 @@ export function Datasets() {
         <input id="dataset-root" className="field" value={root} onChange={(e) => setRoot(e.target.value)} placeholder="Y:\Datasets\Fashionpedia" />
         <p><Check checked={deep} onChange={(v) => setDeep(v)}>Deep check: decode and hash every image (much slower)</Check></p>
         <LiquidMetalButton onClick={scan} disabled={!root.trim() || job?.state === "running"}>Scan folder</LiquidMetalButton>
-        {job && (job.state === "running" || job.state === "done"
-          ? <MercuryProgress key={job.id} label={job.message || "Scanning folder"} value={job.progress} />
-          : <p role="alert">{job.message}</p>)}
+        {job && <p role="status">{job.message} <progress value={job.progress} max={1} /></p>}
         {error && <p role="alert">{error}</p>}
       </section>
 

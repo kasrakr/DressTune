@@ -1,6 +1,6 @@
 import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { Check } from "@/components/check";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, BASE, type Job } from "@/api/client";
 import type { components } from "@/api/schema";
 import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
@@ -18,7 +18,10 @@ export function Photos() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState({ sent: 0, total: 0 });
-  const running = busy || job?.state === "running";
+  const picker = useRef<HTMLInputElement>(null);
+  const [starting, setStarting] = useState(false);
+  const [run, setRun] = useState(0);
+  const running = busy || starting || job?.state === "running";
   const [done, setDone] = useState<Set<string>>(new Set());
   const fresh = photos.filter((p) => !done.has(p.id));
   const targets = (fresh.length ? fresh.map((p) => p.id) : current ? [current] : []).slice(-20);
@@ -51,8 +54,8 @@ export function Photos() {
   }
 
   function analyze() {
-    setError(""); setResult(undefined);
-    api<Job>("/batches", { method: "POST", body: JSON.stringify({ image_ids: targets }) }).then(setJob, (e: Error) => setError(e.message));
+    setError(""); setResult(undefined); setJob(undefined); setStarting(true); setRun((n) => n + 1);
+    api<Job>("/batches", { method: "POST", body: JSON.stringify({ image_ids: targets }) }).then(setJob, (e: Error) => setError(e.message)).finally(() => setStarting(false));
   }
 
   useEffect(() => {
@@ -72,25 +75,27 @@ export function Photos() {
   const visible = result?.garments.filter((g) => !picked || g.id === picked) ?? [];
 
   return (
-    <div style={{ display: "grid", gap: "1.5rem" }}>
+    <div className="photos">
       <section>
-        <h1>Photos</h1>
+        <header className="photos-bar">
+          <h1>Photos</h1>
+          <nav aria-label="Photos">
+            {photos.map((p) => <button key={p.id} className="thumb" aria-current={p.id === current} aria-label={p.name} onClick={() => setCurrent(p.id)}>
+              <img src={`${BASE}/api/v1/images/${p.id}/thumbnail`} loading="lazy" alt="" />
+            </button>)}
+          </nav>
+          <input ref={picker} type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" hidden disabled={running}
+            onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
+          <button type="button" disabled={running} onClick={() => picker.current?.click()}>Add photos</button>
+          <LiquidMetalButton onClick={analyze} disabled={running || !targets.length}>{fresh.length ? `Analyse ${targets.length} new photo(s)` : "Analyse this photo again"}</LiquidMetalButton>
+        </header>
         <p className="muted">Each photo is analysed on its own. Nothing is combined across photos.</p>
-        <input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" disabled={running}
-          onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
-        <p><LiquidMetalButton onClick={analyze} disabled={running || !targets.length}>{fresh.length ? `Analyse ${targets.length} new photo(s)` : "Analyse this photo again"}</LiquidMetalButton></p>
-        {busy && <MercuryProgress label={`Adding photo ${adding.sent + 1} of ${adding.total}`} value={adding.sent / adding.total} />}
-        {job && (job.state === "running" || job.state === "done"
-          ? <MercuryProgress key={job.id} label={job.message} value={job.progress} />
-          : <p role="alert">{job.message}</p>)}
+        {busy && <MercuryProgress label={`Adding photo ${adding.sent + 1} of ${adding.total}`} value={adding.sent ? adding.sent / adding.total : undefined} compact />}
+        {job?.state === "failed" ? <p role="alert">{job.message}</p>
+          : (starting || job) && <MercuryProgress key={run} label={job?.message ?? "Starting analysis"} value={job?.progress || undefined} compact />}
         {error && <p role="alert">{error}</p>}
-        <nav aria-label="Photos" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {photos.map((p) => <button key={p.id} className="thumb" aria-current={p.id === current} aria-label={p.name} onClick={() => setCurrent(p.id)}>
-            <img src={`${BASE}/api/v1/images/${p.id}/thumbnail`} loading="lazy" alt="" />
-          </button>)}
-        </nav>
       </section>
-      {current && <div className="split">
+      {current && <div className="photos-view">
         <div>
           <p>{(["boxes", "masks", "cam"] as const).map((k) => <Check key={k} checked={show[k]} onChange={() => setShow({ ...show, [k]: !show[k] })}>{k === "cam" ? "Grad-CAM" : k}</Check>)}</p>
           {result ? <svg viewBox={`0 0 ${result.width} ${result.height}`} style={{ width: "100%", maxHeight: "75vh" }} role="img" aria-label="Photo with overlays">
@@ -106,7 +111,7 @@ export function Photos() {
           </svg> : <img src={`${BASE}/api/v1/images/${current}/file`} alt="Selected photo" style={{ maxWidth: "100%", maxHeight: "75vh" }} />}
           {show.cam && <p className="muted">Grad-CAM marks areas that raised the category score. It is coarse and does not prove why the model decided.</p>}
         </div>
-        {result && <section className="panel">
+        {result && <section className="panel photos-results">
           <h2>Model predictions</h2>
           {[result.classifier_run, result.detector_run].some((r) => r?.endsWith("-smoke")) && <p role="alert">A smoke-test model was used. These results are meaningless.</p>}
           {result.notes.map((n) => <p key={n} role="note">{n}</p>)}
