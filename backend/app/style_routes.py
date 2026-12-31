@@ -64,6 +64,13 @@ class Advice(BaseModel):
     because: str
 
 
+class Learned(BaseModel):
+    run: str
+    score: float
+    beats: float
+    weakest: str | None = None
+
+
 class Report(BaseModel):
     method: str
     facts: list[str]
@@ -72,6 +79,7 @@ class Report(BaseModel):
     total: int
     checks: list[Check]
     advice: list[Advice]
+    learned: Learned | None = None
 
 
 def build_style_router(data_dir: Path) -> APIRouter:

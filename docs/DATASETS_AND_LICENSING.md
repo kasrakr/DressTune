@@ -53,3 +53,11 @@ Outfit compatibility is therefore rule-based. No listed dataset provides persona
 
 ## Phase 6 decision
 FashionIQ was not downloaded or reviewed. Similar items are searched only in the own wardrobe.
+
+## Card: Polyvore Outfits
+- **Source:** https://huggingface.co/datasets/mvasil/polyvore-outfits (the authors); format from https://github.com/mvasil/fashion-compatibility. Checked 2026-12-31. This replaces the earlier "unverified" entry.
+- **Licence:** the card states CC BY 4.0; access may require signing in and accepting a request. The images are product photos collected from Polyvore, so avoid redistributing them.
+- **Citation:** Vasileva et al., "Learning Type-Aware Embeddings for Fashion Compatibility", ECCV 2018.
+- **Split:** disjoint by default; the run records how many training items also appear in valid or test. Duplicate photos under different ids are not detected.
+- **Bias:** one closed website's users, mostly womenswear product shots; wardrobe crops of worn clothes differ.
+- **Status:** not yet run on the real download.

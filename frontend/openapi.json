@@ -2260,6 +2260,40 @@
         ],
         "title": "Job"
       },
+      "Learned": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "beats": {
+            "type": "number",
+            "title": "Beats"
+          },
+          "weakest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weakest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run",
+          "score",
+          "beats"
+        ],
+        "title": "Learned"
+      },
       "Manifest": {
         "properties": {
           "dataset_id": {
@@ -2717,6 +2751,16 @@
             },
             "type": "array",
             "title": "Advice"
+          },
+          "learned": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Learned"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

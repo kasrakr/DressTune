@@ -56,7 +56,7 @@ annotation and image rights differ. Fashionpedia is configured on the Datasets p
 | Dataset | Status here | Downloaded and used | Caution |
 |---|---|---|---|
 | [Fashionpedia](https://fashionpedia.github.io/home/) | Supported | Yes: classifier and detector | Annotations CC BY 4.0; images keep source terms |
-| [Polyvore Outfits](https://github.com/mvasil/fashion-compatibility) | Not implemented | No | Permission unverified; image URLs reported dead |
+| [Polyvore Outfits](https://huggingface.co/datasets/mvasil/polyvore-outfits) | Loader and model, tested on synthetic files | No | CC BY 4.0 per authors' card |
 | [DeepFashion2](https://github.com/switchablenorms/DeepFashion2) | Not implemented | No | Blocked by access request; rights unverified |
 | [FashionVC](https://github.com/wangyu-ustc/PairFashionExplanation) | Not implemented | No | Not reviewed |
 | [FashionIQ](https://github.com/XiaoxiaoGuo/fashion-iq) | Postponed (not in this code) | No | CDLA variant unstated; image rights unverified |
@@ -98,7 +98,7 @@ Files are not encrypted.
 ## Known limitations
 - Attributes are weak, especially rare ones; accessories have none. Treat them as suggestions.
 - The detector can miss or invent items, and only knows Fashionpedia's categories (no phones, for example).
-- Compatibility is rule-based. Grad-CAM is coarse.
+- Compatibility is rule-based until you train the Polyvore model (Builder only). Grad-CAM is coarse.
 - Models are loaded again for each batch analysis, so it has a start-up delay.
 - Data export is not implemented. English only.
 

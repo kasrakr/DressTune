@@ -46,3 +46,22 @@ def test_recommendations_follow_feedback(tmp_path):
     assert all(set(s["item_ids"]) != set(first[0]["item_ids"]) for s in after)
     assert client.delete("/api/v1/feedback").status_code == 204
     assert client.post("/api/v1/recommendations", json={}).json() == first
+
+
+def test_learned_score_only_with_a_matching_model(tmp_path):
+    import pytest
+
+    torch = pytest.importorskip("torch")
+    client, ids = setup(tmp_path)
+    from dresstune_ml.model import GarmentNet
+    from dresstune_ml.polyvore import SetScorer
+
+    body = {"name": "x", "item_ids": [ids[0], ids[2]]}
+    assert client.post("/api/v1/outfits/assess", json=body).json()["learned"] is None
+    classifier, scorer = tmp_path / "models" / "fashionpedia" / "c1", tmp_path / "models" / "polyvore" / "p1"
+    classifier.mkdir(parents=True)
+    scorer.mkdir(parents=True)
+    torch.save({"model": GarmentNet("small", 2, 1).state_dict(), "config": {"arch": "small", "image_size": 32},
+                "labels": {"categories": ["a", "b"], "attributes": ["c"]}, "thresholds": [0.5], "temperature": 1.0}, classifier / "best.pt")
+    torch.save({"model": SetScorer(256).state_dict(), "width": 256, "classifier": "c1", "mismatched": [0.1, 0.9]}, scorer / "best.pt")
+    assert client.post("/api/v1/outfits/assess", json=body).json()["learned"]["run"] == "p1"

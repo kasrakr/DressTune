@@ -25,8 +25,8 @@ def _p(id, name, role, status, source, licence="Not reviewed yet"):
 PROFILES = [
     _p("fashionpedia", "Fashionpedia", "Categories, attributes, masks", "supported", "https://fashionpedia.github.io/home/",
        "Annotations CC BY 4.0. Images keep their source platforms' terms. Direct download."),
-    _p("polyvore", "Polyvore Outfits", "Outfit compatibility", "permission-unverified", "https://github.com/mvasil/fashion-compatibility",
-       "No data or image licence found. Old image URLs are reported unavailable; do not use unreviewed mirrors."),
+    _p("polyvore", "Polyvore Outfits", "Outfit compatibility", "fixture-tested", "https://huggingface.co/datasets/mvasil/polyvore-outfits",
+       "CC BY 4.0 per the authors' card; cite the paper. Product images came from a now-closed website."),
     _p("deepfashion2", "DeepFashion2", "Robustness", "blocked-by-access", "https://github.com/switchablenorms/DeepFashion2", "Form and archive password required. Image rights unverified."),
     _p("fashionvc", "FashionVC", "Top/bottom pairs", "planned", ""),
     _p("fashioniq", "FashionIQ", "Relative-text retrieval", "planned", ""),

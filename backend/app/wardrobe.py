@@ -302,26 +302,30 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
     def picture(item_id: str):
         return FileResponse(item_dir / f"{read(item_dir, WardrobeItem, item_id).id}.jpg")
 
+    def embed(items: list, checkpoint: Path | None) -> dict[str, list[float]]:
+        """Cached classifier features per wardrobe item, rebuilt when the classifier changes."""
+        if not checkpoint:
+            return {}
+        try:
+            from dresstune_ml.inference import Predictor
+        except ImportError:
+            return {}
+        run = f"{checkpoint.parent.name}:{checkpoint.stat().st_mtime_ns}"
+        index = json.loads(index_path.read_text("utf-8")) if index_path.is_file() else {}
+        vectors = index.get("vectors", {}) if index.get("run") == run else {}
+        missing = [i for i in items if i.id not in vectors]
+        if missing:
+            model = Predictor(checkpoint)
+            for i in missing:
+                with Image.open(item_dir / f"{i.id}.jpg") as im:
+                    vectors[i.id] = model.embed(im.convert("RGB"))
+            write_json(index_path, {"run": run, "vectors": vectors})
+        return vectors
+
     @router.get("/wardrobe/{item_id}/similar", response_model=list[Match])
     def alike(item_id: str):
         target, items = read(item_dir, WardrobeItem, item_id), every(item_dir, WardrobeItem)
-        vectors, checkpoint = {}, find_checkpoint(data_dir)
-        if checkpoint:
-            try:
-                from dresstune_ml.inference import Predictor
-
-                run = f"{checkpoint.parent.name}:{checkpoint.stat().st_mtime_ns}"
-                index = json.loads(index_path.read_text("utf-8")) if index_path.is_file() else {}
-                vectors = index.get("vectors", {}) if index.get("run") == run else {}
-                missing = [i for i in items if i.id not in vectors]
-                if missing:
-                    model = Predictor(checkpoint)
-                    for i in missing:
-                        with Image.open(item_dir / f"{i.id}.jpg") as im:
-                            vectors[i.id] = model.embed(im.convert("RGB"))
-                    write_json(index_path, {"run": run, "vectors": vectors})
-            except ImportError:
-                vectors = {}
+        vectors = embed(items, find_checkpoint(data_dir))
         return similar(target, [i for i in items if i.id != target.id], vectors)
 
     @router.get("/outfits", response_model=list[Outfit])
@@ -342,8 +346,27 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
     def drop(outfit_id: uuid.UUID):
         (outfit_dir / f"{outfit_id.hex}.json").unlink(missing_ok=True)
 
+    def learned(items: list) -> dict | None:
+        """The trained model's view, or None when it cannot honestly give one."""
+        runs = (data_dir / "models" / "polyvore").glob("*/best.pt")
+        found, checkpoint = max(runs, key=lambda p: p.stat().st_mtime, default=None), find_checkpoint(data_dir)
+        if not found or not checkpoint or len(items) < 2:
+            return None
+        try:
+            from dresstune_ml.polyvore import Scorer
+        except ImportError:
+            return None
+        model = Scorer(found)
+        if model.classifier != checkpoint.parent.name:  # its features would not match
+            return None
+        vectors = embed(every(item_dir, WardrobeItem), checkpoint)
+        out = model.assess({i.id: vectors[i.id] for i in items})
+        weak = next((i for i in items if i.id == out["weakest"]), None)
+        return out | {"run": found.parent.name, "weakest": (weak.name or weak.category) if weak else None}
+
     def report(outfit: Outfit) -> dict:
-        return style.assess([as_style(read(item_dir, WardrobeItem, i)) for i in outfit.item_ids], outfit.context.model_dump(), prefs())
+        items = [read(item_dir, WardrobeItem, i) for i in outfit.item_ids]
+        return style.assess([as_style(i) for i in items], outfit.context.model_dump(), prefs()) | {"learned": learned(items)}
 
     @router.post("/outfits/assess", response_model=Report)
     def assess(outfit: Outfit):
@@ -361,7 +384,16 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
 
     @router.post("/recommendations", response_model=list[Suggestion])
     def suggest(context: Context):
-        return recommend(every(item_dir, WardrobeItem), prefs(), context.model_dump(), votes())
+        items = every(item_dir, WardrobeItem)
+        picked = recommend(items, prefs(), context.model_dump(), votes())
+        by_id, scores = {i.id: i for i in items}, {}
+        for n, suggestion in enumerate(picked):
+            if result := learned([by_id[i] for i in suggestion.item_ids]):
+                scores[n] = result["score"]
+                suggestion.reasons.append(f"the trained compatibility model scores it {result['score']:.2f}")
+        # the model only reorders what the rules and your preferences already chose
+        order = sorted(range(len(picked)), key=lambda n: (picked[n].exploration, -scores.get(n, 0)))
+        return [picked[n] for n in order]
 
     @router.post("/feedback", status_code=204)
     def vote(v: Vote):

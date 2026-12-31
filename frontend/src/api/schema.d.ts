@@ -1010,6 +1010,17 @@ export interface components {
              */
             message: string;
         };
+        /** Learned */
+        Learned: {
+            /** Run */
+            run: string;
+            /** Score */
+            score: number;
+            /** Beats */
+            beats: number;
+            /** Weakest */
+            weakest?: string | null;
+        };
         /** Manifest */
         Manifest: {
             /** Dataset Id */
@@ -1227,6 +1238,7 @@ export interface components {
             checks: components["schemas"]["Check"][];
             /** Advice */
             advice: components["schemas"]["Advice"][];
+            learned?: components["schemas"]["Learned"] | null;
         };
         /** ScanRequest */
         ScanRequest: {
