@@ -50,8 +50,8 @@ export type PendulumWipeHeroProps = {
   className?: string
 }
 
-const INK = "#141414"
-const BONE = "#ece7dd"
+const INK = "#c9171e"
+const BONE = "#efeae2"
 const CHARM = "/charm.svg"
 
 const DEFAULT_LINKS: WipeLink[] = [

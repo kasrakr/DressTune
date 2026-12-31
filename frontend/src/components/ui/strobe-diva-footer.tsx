@@ -1091,7 +1091,7 @@ function PhotoFigure(props: {
 /* ---------------------------------------------------------------- component */
 
 const DEFAULT_FIGURE: StrobeFigure = {
-  src: "",
+  src: "https://cdn.21st.dev/assets/mirror/be/be0430abf4dc0d7d47e084cfbc482d1cf045ed25943b390f1d241bb4351dd0ef.jpg",
   alt: "A dancer in a black gown and a beaded cape, arms raised over her head",
   ratio: 1000 / 1499,
   crop: [0.29, 0.045, 0.71, 0.845],
@@ -1123,7 +1123,7 @@ export default function StrobeDivaFooter({
   legalLinks = DEFAULT_LEGAL_LINKS,
   backToTop = true,
   onBackToTop,
-  figure = null,
+  figure = DEFAULT_FIGURE,
   arms = 7,
   fanStep = 19,
   preset = "crimson",

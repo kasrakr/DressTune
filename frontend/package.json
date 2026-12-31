@@ -10,6 +10,8 @@
     "types": "openapi-typescript openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@fontsource-variable/instrument-sans": "^6.0.1",
+    "@fontsource/anton": "^6.0.2",
     "@paper-design/shaders": "^0.0.77",
     "clsx": "^2.1.1",
     "framer-motion": "^15.0.3",

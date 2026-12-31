@@ -1,3 +1,4 @@
+import GlassFolder from "@/components/ui/glass-folder";
 import { useCallback, useEffect, useState } from "react";
 import { BASE } from "@/api/client";
 import { send, type S } from "./shared";
@@ -11,6 +12,7 @@ export function History() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [only, setOnly] = useState(false);
+  const [folder, setFolder] = useState("");
   const [open, setOpen] = useState<string>();
   const [message, setMessage] = useState("");
   const fail = (e: Error) => setMessage(e.message);
@@ -19,7 +21,7 @@ export function History() {
   if (!entries) return <p role="status">{message || "Loading…"}</p>;
 
   const day = (e: Entry) => (e.created ? new Date(e.created).toLocaleDateString("sv") : "");
-  const shown = entries.filter((e) => (!kind || e.kind === kind) && (!only || e.favorite) && (!from || day(e) >= from) && (!to || day(e) <= to)
+  const shown = entries.filter((e) => (!folder || e.folder === folder) && (!kind || e.kind === kind) && (!only || e.favorite) && (!from || day(e) >= from) && (!to || day(e) <= to)
     && `${e.title} ${e.folder} ${(e.payload.garments as { category: string }[] | undefined)?.map((g) => g.category).join(" ") ?? ""}`.toLowerCase().includes(query.toLowerCase()));
   const mark = (e: Entry, patch: { favorite?: boolean; folder?: string }) => send("/favorites", "PUT", { key: e.key, favorite: e.favorite, folder: e.folder, ...patch }).then(load, fail);
   const act = (question: string, path: string) => {
@@ -31,6 +33,7 @@ export function History() {
   return (
     <section>
       <h1>History</h1>
+      <div className="folders">{[...new Set(entries.map((e) => e.folder).filter(Boolean))].map((f) => <GlassFolder key={f} label={f!} open={folder === f} onOpenChange={(o) => setFolder(o ? f! : "")} files={entries.filter((e) => e.folder === f).map((e) => ({ name: e.title }))} />)}</div>
       <p><input aria-label="Search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />{" "}
         <select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">everything</option>{[...new Set(entries.map((e) => e.kind))].map((k) => <option key={k}>{k}</option>)}</select>{" "}
         <label>from <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>{" "}<label>to <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>{" "}

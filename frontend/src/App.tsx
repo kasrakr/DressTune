@@ -51,7 +51,7 @@ export function App() {
           <PendulumWipeHero height="100svh" brand="DressTune" links={LINKS} ctaLabel="Open workspace" ctaHref="/workspace"
             questions={["What are you\nwearing today?"]} answers={["See how it\ncomes together."]}
             tagline="Outfit analysis that stays on your computer" />
-          <StrobeDivaFooter wordmark="DressTune" figure={null} height="640px" established="2026" copyright="DressTune, local-first"
+          <StrobeDivaFooter wordmark="DressTune" fontFamily="Anton, Impact, sans-serif" height="100svh" established="2026" copyright="DressTune, local-first"
             columns={[{ title: "Explore", links: LINKS }]} legalLinks={[]} />
         </>} />
         <Route path="*" element={<div className="shell">{nav}<main>
