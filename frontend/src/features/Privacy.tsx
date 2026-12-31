@@ -1,3 +1,4 @@
+import { Check } from "@/components/check";
 import { useCallback, useEffect, useState } from "react";
 import { send, type S } from "./shared";
 
@@ -30,7 +31,7 @@ export function Privacy() {
       {button("derived", "Clear generated files (overlays, similarity index, crop cache)")}
       {button("history", "Delete history and favorites")}
       {button("preferences", "Delete preferences and likes")}
-      <label><input type="checkbox" checked={models} onChange={(e) => setModels(e.target.checked)} /> also delete my trained models</label>
+      <Check checked={models} onChange={(v) => setModels(v)}>also delete my trained models</Check>
       {button("all", "Delete all my data")}
       {message && <p role="status">{message}</p>}
     </section>

@@ -1,3 +1,4 @@
+import { Check } from "@/components/check";
 import { useCallback, useEffect, useState } from "react";
 import { BASE } from "@/api/client";
 import { CATEGORIES, label, list, OCCASIONS, SEASONS, send, Thumb, type Item, type S } from "./shared";
@@ -36,7 +37,7 @@ export function Wardrobe() {
   const edit = (patch: Partial<Item>) => setOpen({ ...open!, ...patch });
   const mark = (field: string) => open!.predicted!.includes(field) && <em className="muted"> (predicted)</em>;
   const text = (field: "name" | "pattern" | "material", title: string) => <label>{title}{mark(field)}<input className="field" value={open![field]} onChange={(e) => edit({ [field]: e.target.value })} /></label>;
-  const multi = (field: "seasons" | "occasions", options: readonly string[]) => <p>{field}: {options.map((o) => <label key={o} style={{ marginRight: 12 }}><input type="checkbox" checked={open![field]!.includes(o)} onChange={(e) => edit({ [field]: e.target.checked ? [...open![field]!, o] : open![field]!.filter((x) => x !== o) })} /> {o}</label>)}</p>;
+  const multi = (field: "seasons" | "occasions", options: readonly string[]) => <p>{field}: {options.map((o) => <Check key={o} checked={open![field]!.includes(o)} onChange={(v) => edit({ [field]: v ? [...open![field]!, o] : open![field]!.filter((x) => x !== o) })}>{o}</Check>)}</p>;
 
   return (
     <div style={{ display: "grid", gap: "2rem" }}>

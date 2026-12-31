@@ -1,3 +1,4 @@
+import { Check } from "@/components/check";
 import { useCallback, useEffect, useState } from "react";
 import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 import { label, OCCASIONS, ReportView, SEASONS, send, Thumb, type Item, type S } from "./shared";
@@ -42,7 +43,7 @@ export function Builder() {
         <ul>{picked.map((i) => <li key={i.id}>{label(i)} {i.colors!.map((c) => <span key={c} title={c} style={{ display: "inline-block", width: 16, height: 16, background: c, marginRight: 2 }} />)}</li>)}</ul>
         <p><select aria-label="Occasion" value={draft.context!.occasion} onChange={(e) => context({ occasion: e.target.value })}>{OCCASIONS.map((o) => <option key={o}>{o}</option>)}</select>{" "}
           <select aria-label="Season" value={draft.context!.season} onChange={(e) => context({ season: e.target.value })}>{SEASONS.map((o) => <option key={o}>{o}</option>)}</select>{" "}
-          <label><input type="checkbox" checked={draft.override} onChange={(e) => change({ override: e.target.checked })} /> allow anyway if pieces conflict</label></p>
+          <Check checked={draft.override} onChange={(v) => change({ override: v })}>allow anyway if pieces conflict</Check></p>
         <p><LiquidMetalButton disabled={!picked.length} onClick={() => send<S["Report"]>("/outfits/assess", "POST", draft).then(setReport, fail)}>Assess</LiquidMetalButton>{" "}
           <button className="link" disabled={!picked.length} onClick={() => void save("draft")}>Save draft</button>{" · "}
           <button className="link" disabled={!picked.length} onClick={() => void save("complete")}>Save completed</button>

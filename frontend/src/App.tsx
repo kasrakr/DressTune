@@ -38,7 +38,7 @@ export function App() {
       <Link to="/"><strong>DressTune</strong></Link>
       {LINKS.map((l) => <NavLink key={l.href} to={l.href}>{l.label}</NavLink>)}
       <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-        <span aria-hidden>Use {next} theme</span>
+        <span aria-hidden className="theme-label">Use {next} theme</span>
         <GlassLogoButton width={52} height={40} radius={12} logoHeight={22} label={`Use ${next} theme`} onClick={() => setTheme(next)} />
       </span>
     </nav>
@@ -51,7 +51,7 @@ export function App() {
           <PendulumWipeHero height="100svh" brand="DressTune" links={LINKS} ctaLabel="Open workspace" ctaHref="/workspace"
             questions={["What are you\nwearing today?"]} answers={["See how it\ncomes together."]}
             tagline="Outfit analysis that stays on your computer" />
-          <StrobeDivaFooter wordmark="DressTune" fontFamily="Anton, Impact, sans-serif" height="100svh" established="2026" copyright="DressTune, local-first"
+          <StrobeDivaFooter wordmark="DressTune" fontFamily="Anton, Impact, sans-serif" height="100svh" established="2026" sealText="DressTune" copyright="Made by Kasra Karimian" grain={0} grit={0}
             columns={[{ title: "Explore", links: LINKS }]} legalLinks={[]} />
         </>} />
         <Route path="*" element={<div className="shell">{nav}<main>

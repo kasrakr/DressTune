@@ -1,3 +1,4 @@
+import { Check } from "@/components/check";
 import { useEffect, useState } from "react";
 import { api, BASE, type Job } from "@/api/client";
 import type { components } from "@/api/schema";
@@ -84,8 +85,7 @@ export function Photos() {
       </section>
       {current && <div className="split">
         <div>
-          <p>{(["boxes", "masks", "cam"] as const).map((k) => <label key={k} style={{ marginRight: 16 }}>
-            <input type="checkbox" checked={show[k]} onChange={() => setShow({ ...show, [k]: !show[k] })} /> {k === "cam" ? "Grad-CAM" : k}</label>)}</p>
+          <p>{(["boxes", "masks", "cam"] as const).map((k) => <Check key={k} checked={show[k]} onChange={() => setShow({ ...show, [k]: !show[k] })}>{k === "cam" ? "Grad-CAM" : k}</Check>)}</p>
           {result ? <svg viewBox={`0 0 ${result.width} ${result.height}`} style={{ width: "100%", maxHeight: "75vh" }} role="img" aria-label="Photo with overlays">
             <image href={`${BASE}/api/v1/images/${current}/file`} width={result.width} height={result.height} />
             {visible.map((g) => <g key={g.id}>

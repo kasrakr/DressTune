@@ -1,3 +1,4 @@
+import { Check } from "@/components/check";
 import GlassFolder from "@/components/ui/glass-folder";
 import { useCallback, useEffect, useState } from "react";
 import { BASE } from "@/api/client";
@@ -37,7 +38,7 @@ export function History() {
       <p><input aria-label="Search" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />{" "}
         <select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">everything</option>{[...new Set(entries.map((e) => e.kind))].map((k) => <option key={k}>{k}</option>)}</select>{" "}
         <label>from <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>{" "}<label>to <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>{" "}
-        <label><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> favorites only</label></p>
+        <Check checked={only} onChange={(v) => setOnly(v)}>favorites only</Check></p>
       {message && <p role="alert">{message}</p>}
       {!shown.length && <p className="muted">{entries.length ? "Nothing matches these filters." : "No history yet. Analyse a photo or save an outfit."}</p>}
       <ul style={{ listStyle: "none", padding: 0 }}>{shown.map((e) => {

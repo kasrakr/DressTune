@@ -766,7 +766,7 @@ function Wordmark(props: { id: string; word: string; font: string; w: number; h:
         {word}
       </text>
       {ready ? (
-        <g filter={"url(#" + grit1 + ")"}>
+        <g filter={g > 0 ? "url(#" + grit1 + ")" : undefined}>
           <g transform={"translate(" + tx + " " + ty + ") scale(" + sx + " " + sy + ")"}>{glyphs("sdf-let")}</g>
         </g>
       ) : null}
@@ -1440,13 +1440,13 @@ export default function StrobeDivaFooter({
           aria-label={text.replay}
           onClick={replay}
         >
-          <svg aria-hidden="true" focusable="false">
+          {grainAmount > 0 ? <svg aria-hidden="true" focusable="false">
             <filter id={id + "-sun"} x="0" y="0" width="100%" height="100%">
               <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="5" stitchTiles="stitch" />
               <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.6 -0.2" />
             </filter>
             <rect width="100%" height="100%" fill={pal.ink} filter={"url(#" + id + "-sun)"} opacity="0.28" />
-          </svg>
+          </svg> : null}
         </button>
 
         <div ref={bandRef} className="sdf-band" data-lens="0">
@@ -1527,13 +1527,13 @@ export default function StrobeDivaFooter({
 
       <p className="sdf-sr">{wordmark}</p>
 
-      <svg className="sdf-grain" aria-hidden="true" focusable="false">
+      {grainAmount > 0 ? <svg className="sdf-grain" aria-hidden="true" focusable="false">
         <filter id={id + "-grain"} x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" stitchTiles="stitch" />
           <feColorMatrix type="matrix" values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1 0" />
         </filter>
         <rect width="100%" height="100%" filter={"url(#" + id + "-grain)"} />
-      </svg>
+      </svg> : null}
     </footer>
   )
 }

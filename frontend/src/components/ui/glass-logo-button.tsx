@@ -117,7 +117,7 @@ const CSS =
   "-webkit-tap-highlight-color:transparent;border-radius:28px;outline:none;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}" +
   ".glb-btn:hover{transform:translateY(-2px) scale(1.015)}" +
   ".glb-btn:active{transform:translateY(1px) scale(.95);transition-duration:.12s}" +
-  ".glb-btn:focus-visible{box-shadow:0 0 0 3px var(--color-background),0 0 0 5px var(--color-primary)}" +
+  ".glb-btn:focus-visible{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}" +
   ".glb-svg{display:block;overflow:visible;pointer-events:none}" +
   ".glb-chroma{mix-blend-mode:screen}" +
   ".glb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
@@ -267,14 +267,14 @@ export default function GlassLogoButton({
             <feBlend in="RG" in2="B" mode="screen" />
           </filter>
           <linearGradient id={ids.rim} x1="0" y1="0" x2="0.35" y2="1">
-            <stop offset="0" stopColor="#dfe8ff" stopOpacity="0.5" />
-            <stop offset="0.3" stopColor="#6c80b8" stopOpacity="0.16" />
-            <stop offset="0.75" stopColor="#2c3866" stopOpacity="0.14" />
-            <stop offset="1" stopColor="#8fa8ff" stopOpacity="0.42" />
+            <stop offset="0" stopColor="#ffe3dc" stopOpacity="0.5" />
+            <stop offset="0.3" stopColor="#ff7a66" stopOpacity="0.16" />
+            <stop offset="0.75" stopColor="#8f0d24" stopOpacity="0.14" />
+            <stop offset="1" stopColor="#ff9a7a" stopOpacity="0.42" />
           </linearGradient>
           <radialGradient id={ids.body} cx="0.5" cy="0.38" r="0.75">
-            <stop offset="0" stopColor="#0d1120" />
-            <stop offset="1" stopColor="#020308" />
+            <stop offset="0" stopColor="#d9232a" />
+            <stop offset="1" stopColor="#6e0a12" />
           </radialGradient>
           <linearGradient id={ids.sheen} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#ffffff" stopOpacity="0.08" />
@@ -298,12 +298,12 @@ export default function GlassLogoButton({
         <g className="glb-shell">
           <path className="glb-body" d="" fill={"url(#" + ids.body + ")"} />
           <path className="glb-bevel" d="" fill={"url(#" + ids.rim + ")"} fillRule="evenodd" />
-          <path className="glb-bevel" d="" fill="none" stroke="#c9d6ff" strokeOpacity="0.55" strokeWidth="1.4" />
-          <path className="glb-inner" d="" fill="none" stroke="#a9bcff" strokeOpacity="0.35" strokeWidth="1" />
+          <path className="glb-bevel" d="" fill="none" stroke="#ffd2c8" strokeOpacity="0.55" strokeWidth="1.4" />
+          <path className="glb-inner" d="" fill="none" stroke="#ffb4a6" strokeOpacity="0.35" strokeWidth="1" />
           <g mask={"url(#" + ids.mask + ")"}>
-            <path className="glb-chroma" d="" fill="none" stroke="#ff2a55" strokeWidth="5" style={{ opacity: 0 }} />
-          <path className="glb-chroma" d="" fill="none" stroke="#2affa0" strokeWidth="5" style={{ opacity: 0 }} />
-          <path className="glb-chroma" d="" fill="none" stroke="#3d63ff" strokeWidth="5" style={{ opacity: 0 }} />
+            <path className="glb-chroma" d="" fill="none" stroke="#ff453d" strokeWidth="5" style={{ opacity: 0 }} />
+          <path className="glb-chroma" d="" fill="none" stroke="#ff9a3d" strokeWidth="5" style={{ opacity: 0 }} />
+          <path className="glb-chroma" d="" fill="none" stroke="#c9174a" strokeWidth="5" style={{ opacity: 0 }} />
           </g>
           <g clipPath={"url(#" + ids.clip + ")"}>
             <path className="glb-sheen" d="" fill={"url(#" + ids.sheen + ")"} />

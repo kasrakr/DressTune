@@ -120,6 +120,8 @@ function glSetup(cv: HTMLCanvasElement, frag: string) {
 const FRAG = chrome({
   uniforms: "uniform vec4 uPool; uniform vec3 uHang; uniform vec4 uDrop[6]; uniform vec2 uRip[4];",
   thick: "8.0",
+  // tint the chrome to the site's red, leaving the brightest highlights pale
+  extra: "c = mix(c * vec3(1.3, 0.3, 0.27), c, smoothstep(0.9, 1.2, c.r));",
   shadow: [0, 3, 3, 0.45],
   map: `
 float map(vec2 p){
@@ -194,6 +196,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
   const phaseRef = useRef<Phase>("idle");
   useLayoutEffect(() => { phaseRef.current = phase; }, [phase]);
   const prog = useRef(0);
+  const wake = useRef(() => {});
   const ext = useRef<number | undefined>(progress);
   useLayoutEffect(() => { ext.current = progress; }, [progress]);
   const [pct, setPct] = useState(0);
@@ -233,7 +236,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       if (g) g.viewport(0, 0, cv.width, cv.height);
     };
     size();
-    const ro = new ResizeObserver(size); ro.observe(st);
+    const ro = new ResizeObserver(() => { size(); wake.current(); }); ro.observe(st);
     const drops: Drop[] = [];
     const rips: { x: number; age: number }[] = [];
     let raf = 0, last = performance.now(), time = 1, hang = 0, shown = 0, half = 0, rad = 0, vHalf = 0, vRad = 0, pulled = 0, flow = 0;
@@ -310,11 +313,15 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
         if (ph === "uploading" || drops.length) { const colL = sx - 16 - off[0]; g.scissor(px(colL), H - px(chT), px(32), px(chT)); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
         g.disable(g.SCISSOR_TEST);
       }
-      raf = requestAnimationFrame(draw);
+      const still = !drops.length && hang === 0 && ((ph === "idle" && rad < 0.05) || (ph === "done" && Math.abs(vRad) < 0.5 && Math.abs(vHalf) < 0.5 && Math.abs(half) < 0.5));
+      raf = still ? 0 : requestAnimationFrame(draw);
     };
+    wake.current = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(draw); } };
     raf = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   }, [reduce]);
+
+  useEffect(() => { wake.current(); }, [phase]);
 
   useEffect(() => {
     if (!autoplay) return;
@@ -344,46 +351,46 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={drop}
-      className="relative w-full max-w-[460px] select-none overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_50%_0%,#262628_0%,#141415_60%,#0c0c0d_100%)] px-6 pb-7 pt-7 shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_0_0_1px_#050506]"
-      style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", outline: over ? "2px dashed rgba(255,255,255,.25)" : "none", outlineOffset: -8 }}
+      className="relative mt-4 w-full max-w-[460px] select-none overflow-hidden rounded-[28px] border border-[var(--rim)] [background:var(--glass)] px-6 pb-7 pt-7 text-[var(--ink)] shadow-[inset_0_1px_1px_var(--rim),0_18px_45px_-18px_var(--shade)]"
+      style={{ outline: over ? "2px dashed var(--accent)" : "none", outlineOffset: -8 }}
     >
       <input ref={picker} type="file" accept={accept} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
       <div className="flex h-[112px] items-start justify-center">
         <AnimatePresence mode="popLayout" initial={false}>
           {file ? (
             <motion.div key="chip" ref={chip} initial={{ opacity: 0, y: -14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: "spring", stiffness: 260, damping: 24 }}
-              className="relative z-[2] flex max-w-full items-center gap-3 rounded-[16px] px-3.5 py-2.5" style={{ background: "linear-gradient(180deg,#2a2a2e,#1c1c1f)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px #050506, 0 10px 24px -14px rgba(0,0,0,.9)" }}>
-              <span className="grid h-9 w-8 shrink-0 place-items-center rounded-[7px] bg-white/[.07] text-[9.5px] font-bold tracking-wide text-white/60">{file.name.split(".").pop()?.slice(0, 4).toUpperCase()}</span>
+              className="relative z-[2] flex max-w-full items-center gap-3 rounded-[16px] px-3.5 py-2.5" style={{ background: "var(--surface)", boxShadow: "inset 0 1px 0 var(--rim), 0 0 0 1px var(--line), 0 10px 24px -14px var(--shade)" }}>
+              <span className="grid h-9 w-8 shrink-0 place-items-center rounded-[7px] bg-[var(--line)] text-[9.5px] font-bold tracking-wide text-[var(--muted)]">{file.name.split(".").pop()?.slice(0, 4).toUpperCase()}</span>
               <span className="min-w-0">
-                <span className="block max-w-[220px] truncate text-[14px] font-medium text-[#f2f2f5]">{file.name}</span>
-                <span className="block text-[12px] tabular-nums text-white/55">{done ? `${file.size} · Saved on this computer` : phase === "pulling" ? "Finishing" : `${file.size} · ${pct}%`}</span>
+                <span className="block max-w-[220px] truncate text-[14px] font-medium text-[var(--ink)]">{file.name}</span>
+                <span className="block text-[12px] tabular-nums text-[var(--muted)]">{done ? `${file.size} · Saved on this computer` : phase === "pulling" ? "Finishing" : `${file.size} · ${pct}%`}</span>
               </span>
             </motion.div>
           ) : (
             <motion.button key="pick" type="button" onClick={() => { touched.current = true; picker.current?.click(); }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-              className="mt-3 rounded-full px-5 py-2.5 text-[14px] font-medium text-[#e9e9ee] outline-none ring-1 ring-white/15 transition-colors hover:bg-white/[.06] focus-visible:ring-2 focus-visible:ring-white/50">
+              className="mt-3 rounded-full px-5 py-2.5 text-[14px] font-semibold text-[var(--ink)] outline-none ring-1 ring-[var(--line)] transition-colors hover:bg-[var(--line)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
               Choose a file, or drop one here
             </motion.button>
           )}
         </AnimatePresence>
       </div>
       <div className="relative mx-auto h-[26px] w-full max-w-[320px]">
-        <div ref={chan} className="absolute inset-0 rounded-full" style={{ background: "#09090a", boxShadow: "inset 0 2px 5px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(255,255,255,.03)" }}>
-          {!gl && <div aria-hidden className="absolute inset-y-[4px] left-1/2 -translate-x-1/2 rounded-full transition-[width]" style={{ width: `${pct}%`, background: "linear-gradient(180deg,#f2f3f8,#9a9eb0 55%,#5b5e6b)" }} />}
+        <div ref={chan} className="absolute inset-0 rounded-full" style={{ background: "var(--shade)", boxShadow: "inset 0 2px 5px var(--shade), 0 1px 0 var(--rim)" }}>
+          {!gl && <div aria-hidden className="absolute inset-y-[4px] left-1/2 -translate-x-1/2 rounded-full transition-[width]" style={{ width: `${pct}%`, background: "linear-gradient(180deg,#ff8a80,#c9171e 55%,#8f0d24)" }} />}
         </div>
         <AnimatePresence>
           {done && (
             <motion.svg key="ok" className="absolute left-1/2 top-1/2 z-[2] h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-hidden>
-              <motion.path d="M6 12.5 10.2 16.5 18 8" stroke="rgba(20,20,24,.6)" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} style={{ filter: "drop-shadow(0 1px 0 rgba(255,255,255,.5))" }} />
+              <motion.path d="M6 12.5 10.2 16.5 18 8" stroke="#fff" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} style={{ filter: "drop-shadow(0 1px 0 rgba(255,255,255,.5))" }} />
             </motion.svg>
           )}
         </AnimatePresence>
       </div>
       <div className="mt-5 flex h-6 items-center justify-center" aria-live="polite">
         {done ? (
-          <button type="button" onClick={() => { touched.current = true; reset(); }} className="rounded-full px-3 py-1 text-[12.5px] text-white/55 outline-none hover:text-white/85 focus-visible:ring-2 focus-visible:ring-white/40">Choose another</button>
+          <button type="button" onClick={() => { touched.current = true; reset(); }} className="rounded-full px-3 py-1 text-[12.5px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Choose another</button>
         ) : (
-          <p className="m-0 text-[12.5px] text-white/55">{phase === "idle" ? "Nothing selected yet" : phase === "pulling" ? "Pulling together" : "Sending to the local app"}</p>
+          <p className="m-0 text-[12.5px] text-[var(--muted)]">{phase === "idle" ? "Nothing selected yet" : phase === "pulling" ? "Pulling together" : "Sending to the local app"}</p>
         )}
       </div>
       <canvas ref={cvs} aria-hidden className="pointer-events-none absolute z-[1]" style={{ display: gl ? "block" : "none" }} />

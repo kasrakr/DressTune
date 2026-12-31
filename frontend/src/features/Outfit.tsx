@@ -1,3 +1,4 @@
+import { Check } from "@/components/check";
 import { useEffect, useState } from "react";
 import { api, BASE } from "@/api/client";
 import type { components } from "@/api/schema";
@@ -72,7 +73,7 @@ export function Outfit() {
           <ul className="pieces">{r.garments.map((g) => {
             const item = chosen[g.id];
             return <li key={g.id}>
-              <label><input type="checkbox" checked={!!item} onChange={() => void toggle(r, g)} /> {g.category}</label>{" "}
+              <Check checked={!!item} onChange={() => void toggle(r, g)}>{g.category}</Check>{" "}
               <button className="x" aria-label={`Wrong detection, delete ${g.category}`} title="Wrong detection, delete" onClick={() => remove(r, g.id)}>×</button>
               {item && <div>
                 <select aria-label="Category" value={item.category} onChange={(e) => change(g.id, { category: e.target.value, edited: true })}>{[...new Set([item.category, ...CATEGORIES])].map((c) => <option key={c}>{c}</option>)}</select>{" "}
