@@ -66,14 +66,14 @@ export function Outfit() {
       <section>
         <h1>Outfit</h1>
         <p className="muted">Tick the pieces that make up one outfit. Correct anything the model got wrong. Analyse photos on the Photos page first.</p>
-        {results.map((r) => <div key={r.image_id} style={{ display: "flex", gap: 16, marginBottom: 12 }}>
-          <img src={`${BASE}/api/v1/images/${r.image_id}/thumbnail`} loading="lazy" alt="Analysed photo" style={{ width: 96, height: 96, objectFit: "cover" }} />
-          <button className="link" style={{ alignSelf: "start" }} onClick={() => removePhoto(r)}>Delete photo</button>
-          <ul style={{ listStyle: "none", padding: 0, margin: 0, flex: 1 }}>{r.garments.map((g) => {
+        <div className="looks">{results.map((r) => <div key={r.image_id} className="card"><div>
+          <img src={`${BASE}/api/v1/images/${r.image_id}/thumbnail`} loading="lazy" alt="Analysed photo" />
+          <button className="link" onClick={() => removePhoto(r)}>Delete photo</button></div>
+          <ul className="pieces">{r.garments.map((g) => {
             const item = chosen[g.id];
             return <li key={g.id}>
               <label><input type="checkbox" checked={!!item} onChange={() => void toggle(r, g)} /> {g.category}</label>{" "}
-              <button className="link" onClick={() => remove(r, g.id)}>Wrong detection, delete</button>
+              <button className="x" aria-label={`Wrong detection, delete ${g.category}`} title="Wrong detection, delete" onClick={() => remove(r, g.id)}>×</button>
               {item && <div>
                 <select aria-label="Category" value={item.category} onChange={(e) => change(g.id, { category: e.target.value, edited: true })}>{[...new Set([item.category, ...CATEGORIES])].map((c) => <option key={c}>{c}</option>)}</select>{" "}
                 {item.colors.map((c, i) => <input key={i} type="color" aria-label={`Colour ${i + 1}${i ? "" : " (main)"}`} value={c} onChange={(e) => change(g.id, { colors: item.colors.map((x, j) => (j === i ? e.target.value : x)), edited: true })} />)}
@@ -82,20 +82,21 @@ export function Outfit() {
               </div>}
             </li>;
           })}</ul>
-        </div>)}
+        </div>)}</div>
       </section>
 
       <section className="panel">
         <h2>Your context and preferences</h2>
-        <p>
-          <label>Occasion <select value={context.occasion} onChange={(e) => save({ ...prefs, context: { ...context, occasion: e.target.value } })}>{OCCASIONS.map((o) => <option key={o}>{o}</option>)}</select></label>{" "}
-          <label>Season <select value={context.season} onChange={(e) => save({ ...prefs, context: { ...context, season: e.target.value as "spring" } })}>{["spring", "summer", "autumn", "winter"].map((o) => <option key={o}>{o}</option>)}</select></label>{" "}
-          <label>Temperature °C (optional) <input type="number" min={-50} max={55} style={{ width: 80 }} value={context.temperature ?? ""} onChange={(e) => save({ ...prefs, context: { ...context, temperature: e.target.value === "" ? null : Math.max(-50, Math.min(55, Number(e.target.value))) } })} /></label>
-        </p>
-        <p>
-          <label>Preferred fit <select value={prefs.fit} onChange={(e) => save({ ...prefs, fit: e.target.value as "loose" })}>{["no preference", "loose", "regular", "tight"].map((o) => <option key={o}>{o}</option>)}</select></label>{" "}
+        <div className="fields">
+          <label>Occasion <select value={context.occasion} onChange={(e) => save({ ...prefs, context: { ...context, occasion: e.target.value } })}>{OCCASIONS.map((o) => <option key={o}>{o}</option>)}</select></label>
+          <label>Season <select value={context.season} onChange={(e) => save({ ...prefs, context: { ...context, season: e.target.value as "spring" } })}>{["spring", "summer", "autumn", "winter"].map((o) => <option key={o}>{o}</option>)}</select></label>
+          <label>Temperature °C (optional) <input type="number" min={-50} max={55} value={context.temperature ?? ""} onChange={(e) => save({ ...prefs, context: { ...context, temperature: e.target.value === "" ? null : Math.max(-50, Math.min(55, Number(e.target.value))) } })} /></label>
+        
+        
+          <label>Preferred fit <select value={prefs.fit} onChange={(e) => save({ ...prefs, fit: e.target.value as "loose" })}>{["no preference", "loose", "regular", "tight"].map((o) => <option key={o}>{o}</option>)}</select></label>
           <label>I usually feel <select value={prefs.warmth} onChange={(e) => save({ ...prefs, warmth: e.target.value as "cold" })}>{["cold", "neutral", "warm"].map((o) => <option key={o}>{o}</option>)}</select></label>
-        </p>
+        
+        </div>
         <label>Avoid for {context.occasion} (separate with ;)
           <input key={context.occasion + String(avoid)} className="field" defaultValue={avoid?.join("; ") ?? ""} placeholder="Leave empty to use the starting list" onBlur={(e) => { const list = e.target.value.split(";").map((s) => s.trim()).filter(Boolean); const next = { ...prefs.avoid }; if (list.length) next[context.occasion!] = list; else delete next[context.occasion!]; save({ ...prefs, avoid: next }); }} />
         </label>
