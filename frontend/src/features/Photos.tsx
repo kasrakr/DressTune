@@ -78,7 +78,7 @@ export function Photos() {
         {error && <p role="alert">{error}</p>}
         <nav aria-label="Photos" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {photos.map((p) => <button key={p.id} className="thumb" aria-current={p.id === current} aria-label={p.name} onClick={() => setCurrent(p.id)}>
-            <img src={`${BASE}/api/v1/images/${p.id}/file`} alt="" />
+            <img src={`${BASE}/api/v1/images/${p.id}/thumbnail`} loading="lazy" alt="" />
           </button>)}
         </nav>
       </section>

@@ -45,7 +45,7 @@ export function Wardrobe() {
         {message && <p role="status">{message}</p>}
         <details><summary>Add from analysed photos</summary>
           {photos.map((p) => <div key={p.image_id} style={{ display: "flex", gap: 12, margin: "8px 0", alignItems: "start" }}>
-            <img src={`${BASE}/api/v1/images/${p.image_id}/file`} alt="Analysed photo" style={{ width: 72, height: 72, objectFit: "cover" }} />
+            <img src={`${BASE}/api/v1/images/${p.image_id}/thumbnail`} loading="lazy" alt="Analysed photo" style={{ width: 72, height: 72, objectFit: "cover" }} />
             <div><button className="link" onClick={() => fromPhoto(p.image_id)}>Use this photo’s whole outfit</button><br />
               {p.garments.map((g) => <button key={g.id} className="chip" onClick={() => fromGarment(p.image_id, g.id)}>+ {g.category}</button>)}</div>
           </div>)}

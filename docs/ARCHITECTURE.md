@@ -64,3 +64,12 @@ Integrated in Phase 1; 21st.dev lists them as MIT. The table records the pre-int
 | Glass Logo Button | Children are screen-reader-only; large default size | Visible label, smaller size |
 | Pendulum Wipe Hero | Default charm loads from the 21st.dev CDN; fonts embedded as base64 with no stated licence | Local charm; verify or replace fonts; landing page only |
 | Strobe Diva Footer | Default figure loads from the 21st.dev CDN; social links are generic | `figure={null}`; remove links; landing page only |
+
+## As built (Phase 8)
+- **Frontend:** one lazily loaded page per area in `src/features`; types generated from OpenAPI.
+- **Backend:** routers `routes` (datasets, images), `analysis` (single box), `garments` (batch), `style_routes`,
+  `wardrobe`, `history` (history, favorites, privacy). Routers read and write JSON through `storage.write_json`;
+  there is no separate repository class, so that would be the first step before adding a database.
+- **ML:** `train` (classifier), `detect` (Mask R-CNN), `inference`; imported by the backend only when used.
+- **Jobs:** batch analysis and dataset scans run in threads; training is a separate process.
+- **Uploads:** JPEG, PNG or WebP, up to 15 MB and 40 megapixels, re-encoded without metadata.

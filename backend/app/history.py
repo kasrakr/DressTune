@@ -20,11 +20,12 @@ CATEGORIES = {
     "history": (["history", "favorites.json"], "History records and favorites"),
     "preferences": (["style.json", "feedback.json"], "Preferences, ticked pieces and likes"),
     "indexes": (["indexes"], "Similarity index"),
+    "thumbnails": (["thumbnails"], "Small copies of your photos for lists"),
     "cache": (["cache"], "Training crop cache made from dataset photos"),
     "datasets": (["datasets"], "Dataset registrations (the datasets themselves stay where they are)"),
     "models": (["models"], "Trained model checkpoints (protected)"),
 }
-DERIVED = ["overlays", "indexes", "cache"]
+DERIVED = ["overlays", "indexes", "thumbnails", "cache"]
 USER_DATA = [c for c in CATEGORIES if c not in ("cache", "models")]
 
 
@@ -140,8 +141,9 @@ def build_history_router(data_dir: Path, busy: Callable[[], bool]) -> APIRouter:
         marker = data_dir / "history" / ".backfilled"
         if marker.exists():
             return
+        recorded = {(load(f, None) or {}).get("payload", {}).get("image_id") for f in (data_dir / "history").glob("*.json")}
         for file in (data_dir / "analyses").glob("*.json"):
-            if result := load(file, None):
+            if (result := load(file, None)) and result["image_id"] not in recorded:
                 when = datetime.fromtimestamp(file.stat().st_mtime, timezone.utc).isoformat()
                 record(data_dir, "analysis", f"{len(result['garments'])} garment(s)", result, created=when)
         marker.parent.mkdir(parents=True, exist_ok=True)

@@ -6,6 +6,8 @@ from fastapi import APIRouter, HTTPException
 from PIL import Image
 from pydantic import BaseModel, Field
 
+from .history import record
+
 sys.path.append(str(Path(__file__).parents[2] / "ml"))
 
 
@@ -67,6 +69,13 @@ def build_analysis_router(data_dir: Path) -> APIRouter:
             raise HTTPException(503, "PyTorch is not installed. Run: pip install -r ml/requirements.txt")
         except Exception as exc:
             raise HTTPException(500, f"The model could not analyse this photo ({type(exc).__name__})")
+        best = result["categories"][0]
+        # one record per photo and region, so repeating an analysis does not pile up entries
+        record(data_dir, "analysis", f"Single item: {best['name']}", {
+            "image_id": image_id.hex, "width": w, "height": h, "classifier_run": checkpoint.parent.name, "detector_run": None,
+            "garments": [{"id": "selection", "category": best["name"], "confidence": best["confidence"],
+                          "box": [box.x, box.y, min(box.width, 1 - box.x), min(box.height, 1 - box.y)], "attributes": result["attributes"]}],
+        }, ref=f"{image_id.hex}:{box.model_dump_json()}")
         return Analysis(**result, run=checkpoint.parent.name, smoke=checkpoint.parent.name.endswith("-smoke"), device=model.device.type)
 
     return router

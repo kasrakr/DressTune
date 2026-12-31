@@ -67,7 +67,7 @@ export function Outfit() {
         <h1>Outfit</h1>
         <p className="muted">Tick the pieces that make up one outfit. Correct anything the model got wrong. Analyse photos on the Photos page first.</p>
         {results.map((r) => <div key={r.image_id} style={{ display: "flex", gap: 16, marginBottom: 12 }}>
-          <img src={`${BASE}/api/v1/images/${r.image_id}/file`} alt="Analysed photo" style={{ width: 96, height: 96, objectFit: "cover" }} />
+          <img src={`${BASE}/api/v1/images/${r.image_id}/thumbnail`} loading="lazy" alt="Analysed photo" style={{ width: 96, height: 96, objectFit: "cover" }} />
           <button className="link" style={{ alignSelf: "start" }} onClick={() => removePhoto(r)}>Delete photo</button>
           <ul style={{ listStyle: "none", padding: 0, margin: 0, flex: 1 }}>{r.garments.map((g) => {
             const item = chosen[g.id];

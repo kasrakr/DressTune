@@ -150,6 +150,10 @@ def recommend(items: list[WardrobeItem], prefs: dict, context: dict, votes: list
                 bonus(0.4, f"matches your style tags: {', '.join(set(i.tags) & set(prefs['style_tags']))}")
             if context["occasion"] in i.occasions:
                 bonus(0.5, f"you marked {i.category} for {context['occasion']}")
+            if set(i.occasions) & set(prefs["occasions"]):
+                bonus(0.2, f"{i.category} suits occasions you dress for")
+            if set(i.seasons) & set(prefs["seasons"]):
+                bonus(0.2, f"{i.category} suits seasons you care about")
             if i.seasons and context["season"] not in i.seasons:
                 bonus(-0.7, f"{i.category} is not marked for {context['season']}")
         learned = sum(weights.get(k, 0) for i in combo for k in keys(i)) / len(combo)

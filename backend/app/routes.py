@@ -1,4 +1,4 @@
-import hashlib, io, json, shutil, threading, uuid
+import hashlib, io, shutil, threading, uuid
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, UploadFile
@@ -116,11 +116,24 @@ def build_router(data_dir: Path) -> APIRouter:
         clean.save(folder / f"{image_id}.jpg", quality=92)
         return StoredImage(id=image_id, width=im.width, height=im.height)
 
+    @router.get("/images/{image_id}/thumbnail")
+    def thumbnail(image_id: uuid.UUID):
+        source, small = data_dir / "images" / f"{image_id.hex}.jpg", data_dir / "thumbnails" / f"{image_id.hex}.jpg"
+        if not source.is_file():
+            raise HTTPException(404, "That photo is not stored here")
+        if not small.is_file():
+            small.parent.mkdir(parents=True, exist_ok=True)
+            with Image.open(source) as im:
+                im.thumbnail((256, 256))
+                im.save(small, quality=85)
+        return FileResponse(small)
+
     @router.delete("/images/{image_id}", status_code=204)
     def delete_image(image_id: uuid.UUID):
         (data_dir / "images" / f"{image_id.hex}.jpg").unlink(missing_ok=True)
         (data_dir / "analyses" / f"{image_id.hex}.json").unlink(missing_ok=True)
         forget_image(data_dir, image_id.hex)
+        (data_dir / "thumbnails" / f"{image_id.hex}.jpg").unlink(missing_ok=True)
         shutil.rmtree(data_dir / "overlays" / image_id.hex, ignore_errors=True)
 
     router.busy = lambda: any(j.state == "running" for j in jobs.values())

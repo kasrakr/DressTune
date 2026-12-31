@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
 import GlassLogoButton from "@/components/ui/glass-logo-button";
 import PendulumWipeHero from "@/components/ui/pendulum-wipe-hero";
 import StrobeDivaFooter from "@/components/ui/strobe-diva-footer";
-import { Datasets } from "@/features/Datasets";
-import { Photos } from "@/features/Photos";
-import { Outfit } from "@/features/Outfit";
-import { Builder } from "@/features/Builder";
-import { Profile } from "@/features/Profile";
-import { Wardrobe } from "@/features/Wardrobe";
-import { History } from "@/features/History";
-import { Privacy } from "@/features/Privacy";
-import { System } from "@/features/System";
-import { Workspace } from "@/features/Workspace";
+
+const Datasets = lazy(() => import("@/features/Datasets").then((m) => ({ default: m.Datasets })));
+const Photos = lazy(() => import("@/features/Photos").then((m) => ({ default: m.Photos })));
+const Outfit = lazy(() => import("@/features/Outfit").then((m) => ({ default: m.Outfit })));
+const Builder = lazy(() => import("@/features/Builder").then((m) => ({ default: m.Builder })));
+const Profile = lazy(() => import("@/features/Profile").then((m) => ({ default: m.Profile })));
+const Wardrobe = lazy(() => import("@/features/Wardrobe").then((m) => ({ default: m.Wardrobe })));
+const History = lazy(() => import("@/features/History").then((m) => ({ default: m.History })));
+const Privacy = lazy(() => import("@/features/Privacy").then((m) => ({ default: m.Privacy })));
+const System = lazy(() => import("@/features/System").then((m) => ({ default: m.System })));
+const Workspace = lazy(() => import("@/features/Workspace").then((m) => ({ default: m.Workspace })));
 
 const LINKS = [{ label: "History", href: "/history" }, { label: "Privacy", href: "/privacy" }, { label: "Wardrobe", href: "/wardrobe" }, { label: "Builder", href: "/builder" }, { label: "Profile", href: "/profile" }, { label: "Outfit", href: "/outfit" }, { label: "Photos", href: "/photos" }, { label: "Datasets", href: "/datasets" }, { label: "Workspace", href: "/workspace" }, { label: "System", href: "/system" }];
 
@@ -54,7 +55,7 @@ export function App() {
             columns={[{ title: "Explore", links: LINKS }]} legalLinks={[]} />
         </>} />
         <Route path="*" element={<div className="shell">{nav}<main>
-          <Routes>
+          <Suspense fallback={<p role="status">Loading…</p>}><Routes>
             <Route path="/workspace" element={<Workspace />} />
             <Route path="/datasets" element={<Datasets />} />
             <Route path="/photos" element={<Photos />} />
@@ -66,7 +67,7 @@ export function App() {
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/system" element={<System />} />
             <Route path="*" element={<p>Page not found. <Link to="/">Go to the start page</Link></p>} />
-          </Routes>
+          </Routes></Suspense>
         </main></div>} />
       </Routes>
     </BrowserRouter>

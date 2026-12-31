@@ -11,7 +11,7 @@ export const list = (text: string) => text.split(";").map((s) => s.trim()).filte
 export const label = (i: Item) => i.name || i.category;
 
 export const Thumb = ({ item, size = 72 }: { item: Item; size?: number }) =>
-  <img src={`${BASE}/api/v1/wardrobe/${item.id}/image`} alt={label(item)} title={label(item)} style={{ width: size, height: size, objectFit: "contain", background: "var(--surface)" }} />;
+  <img src={`${BASE}/api/v1/wardrobe/${item.id}/image`} alt={label(item)} loading="lazy" title={label(item)} style={{ width: size, height: size, objectFit: "contain", background: "var(--surface)" }} />;
 
 export const ReportView = ({ report }: { report: S["Report"] }) => <div>
   <p><strong>{report.passed} of {report.total} checks met</strong> <span className="muted">({report.method})</span></p>
