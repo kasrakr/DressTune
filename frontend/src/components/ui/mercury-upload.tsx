@@ -378,7 +378,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       style={{ outline: over ? "2px dashed var(--accent)" : "none", outlineOffset: -8 }}
     >
       <input ref={picker} type="file" accept={accept} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
-      <div className="flex h-[112px] items-start justify-center">
+      <div className={`flex items-start justify-center ${compact ? "h-[84px]" : "h-[112px]"}`}>
         <AnimatePresence mode="popLayout" initial={false}>
           {task ? (
             <div key="task" ref={chip} className="relative z-[2] flex max-w-full items-center rounded-[16px] px-4 py-2.5 text-center" style={{ background: "var(--surface)", boxShadow: "inset 0 1px 0 var(--rim), 0 0 0 1px var(--line), 0 10px 24px -14px var(--shade)" }}>
@@ -413,7 +413,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
           )}
         </AnimatePresence>
       </div>
-      <div className="mt-5 flex h-6 items-center justify-center" aria-live="polite">
+      <div className={`flex h-6 items-center justify-center ${compact ? "mt-2" : "mt-5"}`} aria-live="polite">
         {task ? (
           <p className={`m-0 tabular-nums text-[var(--muted)] ${compact ? "text-[19px]" : "text-[12.5px]"}`}>{done ? "Done" : unknown ? "Please wait" : `${pct}%`}</p>
         ) : done ? (
@@ -426,5 +426,5 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
     </div>
   );
   // scaling does not shrink the space an element takes, so the small version sits in a box of its final size
-  return compact ? <div className="h-[112px] w-[240px]">{view}</div> : view;
+  return compact ? <div className="h-[86px] w-[240px]">{view}</div> : view;
 }

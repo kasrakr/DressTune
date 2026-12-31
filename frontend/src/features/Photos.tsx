@@ -75,28 +75,11 @@ export function Photos() {
   const visible = result?.garments.filter((g) => !picked || g.id === picked) ?? [];
 
   return (
-    <div className="photos">
-      <section>
-        <header className="photos-bar">
-          <h1>Photos</h1>
-          <nav aria-label="Photos">
-            {photos.map((p) => <button key={p.id} className="thumb" aria-current={p.id === current} aria-label={p.name} onClick={() => setCurrent(p.id)}>
-              <img src={`${BASE}/api/v1/images/${p.id}/thumbnail`} loading="lazy" alt="" />
-            </button>)}
-          </nav>
-          <input ref={picker} type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" hidden disabled={running}
-            onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
-          <button type="button" disabled={running} onClick={() => picker.current?.click()}>Add photos</button>
-          <LiquidMetalButton onClick={analyze} disabled={running || !targets.length}>{fresh.length ? `Analyse ${targets.length} new photo(s)` : "Analyse this photo again"}</LiquidMetalButton>
-        </header>
+    <div className="photos-view">
+      <div>
+        <h1>Photos</h1>
         <p className="muted">Each photo is analysed on its own. Nothing is combined across photos.</p>
-        {busy && <MercuryProgress label={`Adding photo ${adding.sent + 1} of ${adding.total}`} value={adding.sent ? adding.sent / adding.total : undefined} compact />}
-        {job?.state === "failed" ? <p role="alert">{job.message}</p>
-          : (starting || job) && <MercuryProgress key={run} label={job?.message ?? "Starting analysis"} value={job?.progress || undefined} compact />}
-        {error && <p role="alert">{error}</p>}
-      </section>
-      {current && <div className="photos-view">
-        <div>
+        {current && <>
           <p>{(["boxes", "masks", "cam"] as const).map((k) => <Check key={k} checked={show[k]} onChange={() => setShow({ ...show, [k]: !show[k] })}>{k === "cam" ? "Grad-CAM" : k}</Check>)}</p>
           {result ? <svg viewBox={`0 0 ${result.width} ${result.height}`} style={{ width: "100%", maxHeight: "75vh" }} role="img" aria-label="Photo with overlays">
             <image href={`${BASE}/api/v1/images/${current}/file`} width={result.width} height={result.height} />
@@ -110,6 +93,25 @@ export function Photos() {
             </g>)}
           </svg> : <img src={`${BASE}/api/v1/images/${current}/file`} alt="Selected photo" style={{ maxWidth: "100%", maxHeight: "75vh" }} />}
           {show.cam && <p className="muted">Grad-CAM marks areas that raised the category score. It is coarse and does not prove why the model decided.</p>}
+        </>}
+      </div>
+      <div className="photos-side">
+        <div className="photos-bar">
+          <nav aria-label="Photos">
+            {photos.map((p) => <button key={p.id} className="thumb" aria-current={p.id === current} aria-label={p.name} onClick={() => setCurrent(p.id)}>
+              <img src={`${BASE}/api/v1/images/${p.id}/thumbnail`} loading="lazy" alt="" />
+            </button>)}
+          </nav>
+          <input ref={picker} type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" hidden disabled={running}
+            onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
+          <button type="button" disabled={running} onClick={() => picker.current?.click()}>Add photos</button>
+          <div className="photos-run">
+            <LiquidMetalButton onClick={analyze} disabled={running || !targets.length}>{fresh.length ? `Analyse ${targets.length} new photo(s)` : "Analyse this photo again"}</LiquidMetalButton>
+        {busy && <MercuryProgress label={`Adding photo ${adding.sent + 1} of ${adding.total}`} value={adding.sent ? adding.sent / adding.total : undefined} compact />}
+        {job?.state === "failed" ? <p role="alert">{job.message}</p>
+          : (starting || job) && <MercuryProgress key={run} label={job?.message ?? "Starting analysis"} value={job?.progress || undefined} compact />}
+        {error && <p role="alert">{error}</p>}
+          </div>
         </div>
         {result && <section className="panel photos-results">
           <h2>Model predictions</h2>
@@ -123,7 +125,7 @@ export function Photos() {
           </li>)}</ol>
           <p className="muted">Classifier {result.classifier_run}; detector {result.detector_run ?? "none"}.</p>
         </section>}
-      </div>}
+      </div>
     </div>
   );
 }
