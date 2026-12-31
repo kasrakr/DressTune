@@ -1,3 +1,4 @@
+import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
 import GlassLogoButton from "@/components/ui/glass-logo-button";
@@ -51,11 +52,11 @@ export function App() {
           <PendulumWipeHero height="100svh" brand="DressTune" links={LINKS} ctaLabel="Open workspace" ctaHref="/workspace"
             questions={["What are you\nwearing today?"]} answers={["See how it\ncomes together."]}
             tagline="Outfit analysis that stays on your computer" />
-          <StrobeDivaFooter wordmark="DressTune" fontFamily="Anton, Impact, sans-serif" height="100svh" established="2026" sealText="DressTune" copyright="Made by Kasra Karimian" grain={0} grit={0}
+          <StrobeDivaFooter wordmark="DressTune" fontFamily="Anton, Impact, sans-serif" height="100svh" established="2027" sealText="DressTune" copyright="Made by Kasra Karimian" grain={0} grit={0}
             columns={[{ title: "Explore", links: LINKS }]} legalLinks={[]} />
         </>} />
         <Route path="*" element={<div className="shell">{nav}<main>
-          <Suspense fallback={<p role="status">Loading…</p>}><Routes>
+          <Suspense fallback={<MercuryProgress label="Loading page" />}><Routes>
             <Route path="/workspace" element={<Workspace />} />
             <Route path="/datasets" element={<Datasets />} />
             <Route path="/photos" element={<Photos />} />

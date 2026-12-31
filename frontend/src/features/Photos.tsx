@@ -1,3 +1,4 @@
+import { MercuryProgress } from "@/components/ui/mercury-upload";
 import { Check } from "@/components/check";
 import { useEffect, useState } from "react";
 import { api, BASE, type Job } from "@/api/client";
@@ -16,6 +17,7 @@ export function Photos() {
   const [picked, setPicked] = useState<string>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState({ sent: 0, total: 0 });
   const running = busy || job?.state === "running";
   const [done, setDone] = useState<Set<string>>(new Set());
   const fresh = photos.filter((p) => !done.has(p.id));
@@ -32,7 +34,9 @@ export function Photos() {
 
   async function add(files: FileList) {
     setBusy(true); setError("");
-    for (const file of Array.from(files)) {
+    const list = Array.from(files);
+    for (const [n, file] of list.entries()) {
+      setAdding({ sent: n, total: list.length });
       const body = new FormData();
       body.append("file", file);
       try {
@@ -75,7 +79,10 @@ export function Photos() {
         <input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" disabled={running}
           onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
         <p><LiquidMetalButton onClick={analyze} disabled={running || !targets.length}>{fresh.length ? `Analyse ${targets.length} new photo(s)` : "Analyse this photo again"}</LiquidMetalButton></p>
-        {job && <p role="status">{job.message} <progress value={job.progress} max={1} /></p>}
+        {busy && <MercuryProgress label={`Adding photo ${adding.sent + 1} of ${adding.total}`} value={adding.sent / adding.total} />}
+        {job && (job.state === "running" || job.state === "done"
+          ? <MercuryProgress key={job.id} label={job.message} value={job.progress} />
+          : <p role="alert">{job.message}</p>)}
         {error && <p role="alert">{error}</p>}
         <nav aria-label="Photos" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {photos.map((p) => <button key={p.id} className="thumb" aria-current={p.id === current} aria-label={p.name} onClick={() => setCurrent(p.id)}>

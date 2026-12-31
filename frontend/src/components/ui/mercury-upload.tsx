@@ -167,7 +167,13 @@ export interface MercuryUploadProps {
   /** real progress from 0 to 1; leave it out and the pour runs on its own timing */
   progress?: number;
   accept?: string;
-  /** return false to reject a file */
+  /** progress-only mode: names the task, and hides the file picker and drop target */
+  label?: string;
+}
+
+/** The same mercury pour for loading and jobs. Leave `value` out when the amount of work is unknown: it keeps pouring and shows no percentage. */
+export function MercuryProgress({ label, value }: { label: string; value?: number }) {
+  return <MercuryUpload label={label} progress={value} />;
 }
 
 /**
@@ -183,7 +189,9 @@ export interface MercuryUploadProps {
  * to drive it yourself, 0 to 1). `autoplay` uploads a sample file until the first real interaction. Reduced motion
  * fills the channel without the drops.
  */
-export function MercuryUpload({ autoplay = false, enableSound = false, volume = 0.8, onUpload, progress, accept }: MercuryUploadProps) {
+export function MercuryUpload({ autoplay = false, enableSound = false, volume = 0.8, onUpload, progress, accept, label }: MercuryUploadProps) {
+  const task = label !== undefined;
+  const unknown = task && progress === undefined;
   const reduce = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
   const chan = useRef<HTMLDivElement>(null);
@@ -192,8 +200,8 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
   const picker = useRef<HTMLInputElement>(null);
   const touched = useRef(false);
   const [file, setFile] = useState<{ name: string; size: string } | null>(null);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const phaseRef = useRef<Phase>("idle");
+  const [phase, setPhase] = useState<Phase>(task ? "uploading" : "idle");
+  const phaseRef = useRef<Phase>(task ? "uploading" : "idle");
   useLayoutEffect(() => { phaseRef.current = phase; }, [phase]);
   const prog = useRef(0);
   const wake = useRef(() => {});
@@ -220,7 +228,7 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
   const reset = () => { setFile(null); prog.current = 0; setPct(0); phaseRef.current = "idle"; setPhase("idle"); };
 
   useEffect(() => {
-    const cv = cvs.current, st = wrap.current; if (!cv || !st) return;
+    const cv = cvs.current, st = wrap.current; if (!cv || !st || typeof ResizeObserver === "undefined") return;
     const w = glSetup(cv, FRAG);
     if (!w) setGl(false);
     const { g, U } = w ?? { g: null as unknown as WebGLRenderingContext, U: () => null };
@@ -251,7 +259,9 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       const ph = phaseRef.current;
       // the upload itself: yours if you pass `progress`, otherwise a believable one with pauses
       if (ph === "uploading") {
-        if (ext.current !== undefined) prog.current = Math.max(prog.current, Math.min(1, ext.current));
+        // unknown amount of work: pour towards nearly full, empty, and start again
+        if (task && ext.current === undefined) { prog.current = 0.9; if (shown >= 0.88) shown = 0; }
+        else if (ext.current !== undefined) prog.current = Math.max(prog.current, Math.min(1, ext.current));
         setPct(Math.round(prog.current * 100));
       }
       // the pool follows what has actually landed, not the progress: it only grows when a drop arrives
@@ -318,7 +328,11 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
     };
     wake.current = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(draw); } };
     raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    return () => {
+      cancelAnimationFrame(raf); ro.disconnect();
+      // browsers allow only a few WebGL contexts, so free this one once its canvas has left the page
+      if (g) setTimeout(() => { if (!cv.isConnected) g.getExtension("WEBGL_lose_context")?.loseContext(); });
+    };
   }, [reduce]);
 
   useEffect(() => { wake.current(); }, [phase]);
@@ -341,14 +355,17 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoplay]);
 
-  const pick = (f?: File | null) => { if (!f) return; touched.current = true; if (onUpload?.(f) === false) return; begin(f.name, f.size); };
+  const pick = (f?: File | null) => { if (!f || task) return; touched.current = true; if (onUpload?.(f) === false) return; begin(f.name, f.size); };
   const drop = (e: RDragEvent) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0]); };
   const done = phase === "done";
 
   return (
     <div
       ref={wrap}
-      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      role={task ? "progressbar" : undefined}
+      aria-label={label}
+      aria-valuenow={task && !unknown ? pct : undefined}
+      onDragOver={(e) => { e.preventDefault(); if (!task) setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={drop}
       className="relative mt-4 w-full max-w-[460px] select-none overflow-hidden rounded-[28px] border border-[var(--rim)] [background:var(--glass)] px-6 pb-7 pt-7 text-[var(--ink)] shadow-[inset_0_1px_1px_var(--rim),0_18px_45px_-18px_var(--shade)]"
@@ -357,7 +374,11 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
       <input ref={picker} type="file" accept={accept} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
       <div className="flex h-[112px] items-start justify-center">
         <AnimatePresence mode="popLayout" initial={false}>
-          {file ? (
+          {task ? (
+            <div key="task" ref={chip} className="relative z-[2] flex max-w-full items-center rounded-[16px] px-4 py-2.5 text-center" style={{ background: "var(--surface)", boxShadow: "inset 0 1px 0 var(--rim), 0 0 0 1px var(--line), 0 10px 24px -14px var(--shade)" }}>
+              <span className="text-[14px] font-medium text-[var(--ink)]">{label}</span>
+            </div>
+          ) : file ? (
             <motion.div key="chip" ref={chip} initial={{ opacity: 0, y: -14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: "spring", stiffness: 260, damping: 24 }}
               className="relative z-[2] flex max-w-full items-center gap-3 rounded-[16px] px-3.5 py-2.5" style={{ background: "var(--surface)", boxShadow: "inset 0 1px 0 var(--rim), 0 0 0 1px var(--line), 0 10px 24px -14px var(--shade)" }}>
               <span className="grid h-9 w-8 shrink-0 place-items-center rounded-[7px] bg-[var(--line)] text-[9.5px] font-bold tracking-wide text-[var(--muted)]">{file.name.split(".").pop()?.slice(0, 4).toUpperCase()}</span>
@@ -387,7 +408,9 @@ export function MercuryUpload({ autoplay = false, enableSound = false, volume = 
         </AnimatePresence>
       </div>
       <div className="mt-5 flex h-6 items-center justify-center" aria-live="polite">
-        {done ? (
+        {task ? (
+          <p className="m-0 text-[12.5px] tabular-nums text-[var(--muted)]">{done ? "Done" : unknown ? "Please wait" : `${pct}%`}</p>
+        ) : done ? (
           <button type="button" onClick={() => { touched.current = true; reset(); }} className="rounded-full px-3 py-1 text-[12.5px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]">Choose another</button>
         ) : (
           <p className="m-0 text-[12.5px] text-[var(--muted)]">{phase === "idle" ? "Nothing selected yet" : phase === "pulling" ? "Pulling together" : "Sending to the local app"}</p>
