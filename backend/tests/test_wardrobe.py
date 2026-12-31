@@ -65,3 +65,27 @@ def test_learned_score_only_with_a_matching_model(tmp_path):
                 "labels": {"categories": ["a", "b"], "attributes": ["c"]}, "thresholds": [0.5], "temperature": 1.0}, classifier / "best.pt")
     torch.save({"model": SetScorer(256).state_dict(), "width": 256, "classifier": "c1", "mismatched": [0.1, 0.9]}, scorer / "best.pt")
     assert client.post("/api/v1/outfits/assess", json=body).json()["learned"]["run"] == "p1"
+
+
+def test_imagenet_scorer_needs_no_classifier(tmp_path, monkeypatch):
+    import pytest
+
+    torch = pytest.importorskip("torch")
+    client, ids = setup(tmp_path)
+    from dresstune_ml import polyvore
+
+    real, weights = polyvore.models.convnext_tiny, tmp_path / "weights.pth"
+    monkeypatch.setattr(polyvore.models, "convnext_tiny", lambda weights: real(weights=None))  # no download
+    monkeypatch.setattr(polyvore, "imagenet_weights", lambda: weights)
+    scorer = tmp_path / "models" / "polyvore" / "p1"
+    scorer.mkdir(parents=True)
+    torch.save({"model": polyvore.SetScorer(768).state_dict(), "width": 768, "classifier": "imagenet",
+                "mismatched": [0.1, 0.9]}, scorer / "best.pt")
+    body = {"name": "x", "item_ids": [ids[0], ids[2]]}
+    assert client.post("/api/v1/outfits/assess", json=body).json()["learned"] is None  # weights not there yet
+    weights.touch()
+    assert client.post("/api/v1/outfits/assess", json=body).json()["learned"]["run"] == "p1"
+    index = tmp_path / "indexes" / "embeddings-imagenet.json"
+    assert ids[0] in index.read_text()
+    client.delete(f"/api/v1/wardrobe/{ids[0]}")
+    assert ids[0] not in index.read_text()

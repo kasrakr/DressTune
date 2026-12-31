@@ -1,10 +1,11 @@
 """Outfit compatibility on Polyvore Outfits (Vasileva et al., CC BY 4.0 per the authors' dataset card).
 
 python -m dresstune_ml.polyvore --root <polyvore_outfits> --classifier <best.pt>
-python -m dresstune_ml.polyvore --root <polyvore_outfits> --encoder imagenet   (comparison only)
+python -m dresstune_ml.polyvore --root <polyvore_outfits> --encoder imagenet
 The image encoder stays frozen; only a small set model is trained on its features.
 """
 import argparse, bisect, hashlib, json, random, time
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -97,6 +98,11 @@ def load(root: Path, split_name: str):
     return root, meta, splits
 
 
+def imagenet_weights() -> Path:
+    """Where torchvision keeps the weights once training has downloaded them."""
+    return Path(torch.hub.get_dir()) / "checkpoints" / Path(models.ConvNeXt_Tiny_Weights.DEFAULT.url).name
+
+
 def imagenet(device: str) -> SimpleNamespace:
     """ImageNet ConvNeXt-Tiny with its own final norm, shaped like a Predictor for extract()."""
     net = models.convnext_tiny(weights="DEFAULT")
@@ -104,7 +110,9 @@ def imagenet(device: str) -> SimpleNamespace:
     norm.load_state_dict(net.classifier[0].state_dict())
     where = pick_device(device)
     model = nn.ModuleDict({"encoder": net.features, "pool": net.avgpool, "norm": norm}).to(where).eval()
-    return SimpleNamespace(model=model, config={"image_size": 224}, device=where)
+    encoder = SimpleNamespace(model=model, config={"image_size": 224}, device=where)
+    encoder.embed = partial(Predictor.embed, encoder)  # same preprocessing as the classifier
+    return encoder
 
 
 def evaluate(data, scorer) -> dict:
@@ -138,8 +146,7 @@ def main(argv=None):
     own = a.encoder == "classifier"
     if own and not a.classifier:
         p.error("--classifier is required unless --encoder imagenet")
-    # the app loads the newest run in models/polyvore and cannot use ImageNet features, so keep those apart
-    out = a.out or Path.home() / ".dresstune" / "models" / ("polyvore" if own else "polyvore-experiments")
+    out = a.out or Path.home() / ".dresstune" / "models" / "polyvore"  # the app loads the newest run here
     random.seed(42)
     torch.manual_seed(42)
 

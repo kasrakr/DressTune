@@ -201,6 +201,7 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
     router = APIRouter(prefix="/api/v1")
     item_dir, outfit_dir, votes_path = data_dir / "wardrobe", data_dir / "outfits", data_dir / "feedback.json"
     index_path = data_dir / "indexes" / "embeddings.json"
+    outfit_index_path = data_dir / "indexes" / "embeddings-imagenet.json"  # for an ImageNet compatibility model
 
     def read(folder: Path, model, record_id: str):
         try:
@@ -288,10 +289,11 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
         item = read(item_dir, WardrobeItem, item_id)
         for suffix in ("json", "jpg"):
             (item_dir / f"{item.id}.{suffix}").unlink(missing_ok=True)
-        if index_path.is_file():
-            index = json.loads(index_path.read_text("utf-8"))
-            index["vectors"].pop(item.id, None)
-            write_json(index_path, index)
+        for path in (index_path, outfit_index_path):
+            if path.is_file():
+                index = json.loads(path.read_text("utf-8"))
+                index["vectors"].pop(item.id, None)
+                write_json(path, index)
         for outfit in every(outfit_dir, Outfit):
             if item.id in outfit.item_ids:
                 outfit.item_ids.remove(item.id)
@@ -302,8 +304,21 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
     def picture(item_id: str):
         return FileResponse(item_dir / f"{read(item_dir, WardrobeItem, item_id).id}.jpg")
 
+    def cached(items: list, path: Path, run: str, load) -> dict[str, list[float]]:
+        """Features per wardrobe item, rebuilt when the encoder changes. The encoder is loaded only if needed."""
+        index = json.loads(path.read_text("utf-8")) if path.is_file() else {}
+        vectors = index.get("vectors", {}) if index.get("run") == run else {}
+        missing = [i for i in items if i.id not in vectors]
+        if missing:
+            model = load()
+            for i in missing:
+                with Image.open(item_dir / f"{i.id}.jpg") as im:
+                    vectors[i.id] = model.embed(im.convert("RGB"))
+            write_json(path, {"run": run, "vectors": vectors})
+        return vectors
+
     def embed(items: list, checkpoint: Path | None) -> dict[str, list[float]]:
-        """Cached classifier features per wardrobe item, rebuilt when the classifier changes."""
+        """Classifier features."""
         if not checkpoint:
             return {}
         try:
@@ -311,16 +326,7 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
         except ImportError:
             return {}
         run = f"{checkpoint.parent.name}:{checkpoint.stat().st_mtime_ns}"
-        index = json.loads(index_path.read_text("utf-8")) if index_path.is_file() else {}
-        vectors = index.get("vectors", {}) if index.get("run") == run else {}
-        missing = [i for i in items if i.id not in vectors]
-        if missing:
-            model = Predictor(checkpoint)
-            for i in missing:
-                with Image.open(item_dir / f"{i.id}.jpg") as im:
-                    vectors[i.id] = model.embed(im.convert("RGB"))
-            write_json(index_path, {"run": run, "vectors": vectors})
-        return vectors
+        return cached(items, index_path, run, lambda: Predictor(checkpoint))
 
     @router.get("/wardrobe/{item_id}/similar", response_model=list[Match])
     def alike(item_id: str):
@@ -349,17 +355,23 @@ def build_wardrobe_router(data_dir: Path) -> APIRouter:
     def learned(items: list) -> dict | None:
         """The trained model's view, or None when it cannot honestly give one."""
         runs = (data_dir / "models" / "polyvore").glob("*/best.pt")
-        found, checkpoint = max(runs, key=lambda p: p.stat().st_mtime, default=None), find_checkpoint(data_dir)
-        if not found or not checkpoint or len(items) < 2:
+        found = max(runs, key=lambda p: p.stat().st_mtime, default=None)
+        if not found or len(items) < 2:
             return None
         try:
-            from dresstune_ml.polyvore import Scorer
+            from dresstune_ml.polyvore import Scorer, imagenet, imagenet_weights
         except ImportError:
             return None
         model = Scorer(found)
-        if model.classifier != checkpoint.parent.name:  # its features would not match
-            return None
-        vectors = embed(every(item_dir, WardrobeItem), checkpoint)
+        if model.classifier == "imagenet":
+            if not imagenet_weights().is_file():  # the app never downloads anything
+                return None
+            vectors = cached(every(item_dir, WardrobeItem), outfit_index_path, "imagenet-convnext-tiny", lambda: imagenet("auto"))
+        else:
+            checkpoint = find_checkpoint(data_dir)
+            if not checkpoint or model.classifier != checkpoint.parent.name:  # its features would not match
+                return None
+            vectors = embed(every(item_dir, WardrobeItem), checkpoint)
         out = model.assess({i.id: vectors[i.id] for i in items})
         weak = next((i for i in items if i.id == out["weakest"]), None)
         return out | {"run": found.parent.name, "weakest": (weak.name or weak.category) if weak else None}

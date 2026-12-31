@@ -59,5 +59,6 @@ Defaults: disjoint split, frozen classifier features (cached), 2-layer set Trans
 stopping on validation. `metrics.json` reports test compatibility AUC and fill-in-the-blank against a cosine baseline.
 Use the model only if it beats the baseline.
 On the disjoint split, training items that also appear in valid or test are removed (`--keep-shared` keeps them).
-`--encoder imagenet` trains on ImageNet ConvNeXt-Tiny features for comparison. Those runs go to
-`~/.dresstune/models/polyvore-experiments/`, which the app does not load. Compare runs by `best_valid`.
+`--encoder imagenet` trains on ImageNet ConvNeXt-Tiny features instead. The app loads the newest run in
+`~/.dresstune/models/polyvore/`, whichever encoder it used, so compare runs by `best_valid` first. An ImageNet run
+also needs torchvision's weights on this computer (training downloads them); the app does not download them.
