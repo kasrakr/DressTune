@@ -81,17 +81,19 @@ export function Photos() {
         <p className="muted">Each photo is analysed on its own. Nothing is combined across photos.</p>
         {current && <>
           <p>{(["boxes", "masks", "cam"] as const).map((k) => <Check key={k} checked={show[k]} onChange={() => setShow({ ...show, [k]: !show[k] })}>{k === "cam" ? "Grad-CAM" : k}</Check>)}</p>
+          <div className="photo-frame">
           {result ? <svg viewBox={`0 0 ${result.width} ${result.height}`} style={{ width: "100%", maxHeight: "75vh" }} role="img" aria-label="Photo with overlays">
             <image href={`${BASE}/api/v1/images/${current}/file`} width={result.width} height={result.height} />
-            {visible.map((g) => <g key={g.id}>
+            <g className="fade-in">{visible.map((g) => <g key={g.id}>
               {show.masks && g.has_mask && <image href={layer(g.id, "mask")} width={result.width} height={result.height} />}
               {show.cam && <image href={layer(g.id, "cam")} width={result.width} height={result.height} />}
               {show.boxes && g.box && <g>
                 <rect x={g.box[0] * result.width} y={g.box[1] * result.height} width={g.box[2] * result.width} height={g.box[3] * result.height} fill="none" stroke="var(--accent)" strokeWidth={result.width / 250} />
                 <text x={g.box[0] * result.width + 4} y={g.box[1] * result.height + result.width / 30} fontSize={result.width / 32} fill="#fff" stroke="#000" strokeWidth={result.width / 300} paintOrder="stroke">{result.garments.indexOf(g) + 1}</text>
               </g>}
-            </g>)}
-          </svg> : <img src={`${BASE}/api/v1/images/${current}/file`} alt="Selected photo" style={{ maxWidth: "100%", maxHeight: "75vh" }} />}
+            </g>)}</g>
+          </svg> : <img src={`${BASE}/api/v1/images/${current}/file`} alt="Selected photo" style={{ maxWidth: "100%", maxHeight: "75vh", margin: "auto" }} />}
+          </div>
           {show.cam && <p className="muted">Grad-CAM marks areas that raised the category score. It is coarse and does not prove why the model decided.</p>}
         </>}
       </div>
@@ -113,7 +115,7 @@ export function Photos() {
         {error && <p role="alert">{error}</p>}
           </div>
         </div>
-        {result && <section className="panel photos-results">
+        {result && <section className="panel photos-results fade-in">
           <h2>Model predictions</h2>
           {[result.classifier_run, result.detector_run].some((r) => r?.endsWith("-smoke")) && <p role="alert">A smoke-test model was used. These results are meaningless.</p>}
           {result.notes.map((n) => <p key={n} role="note">{n}</p>)}
